@@ -34,7 +34,7 @@ async function escolher(page: Page, busca: string, opcao: string) {
 test("o mesmo filme é avisado na escolha, e dá para abrir o que já existe", async ({ page }) => {
   await buscaResponde(page, ["movie/2", "Duna: Parte 2", 2024]);
   await page.goto("/");
-  await page.getByRole("button", { name: "Adicionar item" }).click();
+  await page.getByRole("button", { name: "Adicionar", exact: true }).click();
   await escolher(page, "duna", "Duna: Parte 2");
   await janela(page).getByRole("spinbutton", { name: "Nota" }).fill("8.5");
   await botao(page, "Adicionar").click();
@@ -43,7 +43,7 @@ test("o mesmo filme é avisado na escolha, e dá para abrir o que já existe", a
     { item_id: 1, fonte: "tmdb", codigo: "movie/2" },
   ]);
 
-  await page.getByRole("button", { name: "Adicionar item" }).click();
+  await page.getByRole("button", { name: "Adicionar", exact: true }).click();
   await escolher(page, "duna", "Duna: Parte 2");
   const aviso = janela(page).getByRole("alert");
   await expect(aviso).toContainText("Duna: Parte 2 já está na sua coleção");
@@ -62,9 +62,8 @@ test("o mesmo filme é avisado na escolha, e dá para abrir o que já existe", a
 test("só o título igual pergunta, com o foco no aviso, e aceita mesmo assim", async ({ page }) => {
   await buscaResponde(page);
   guardar({ titulo: "Celeste", nota: 9.2 });
-  await page.goto("/");
-  await page.getByRole("button", { name: "Adicionar item" }).click();
-  await janela(page).getByText("Jogo", { exact: true }).click();
+  await page.goto("/jogos");
+  await page.getByRole("button", { name: "Adicionar jogo" }).click();
   await titulo(page).fill("celeste");
   await expect(janela(page).getByRole("alert")).toHaveCount(0);
   await botao(page, "Adicionar").click();
@@ -82,9 +81,8 @@ test("só o título igual pergunta, com o foco no aviso, e aceita mesmo assim", 
 test("mudar o título depois do aviso volta ao normal", async ({ page }) => {
   await buscaResponde(page);
   guardar({ titulo: "Celeste" });
-  await page.goto("/");
-  await page.getByRole("button", { name: "Adicionar item" }).click();
-  await janela(page).getByText("Jogo", { exact: true }).click();
+  await page.goto("/jogos");
+  await page.getByRole("button", { name: "Adicionar jogo" }).click();
   await titulo(page).fill("Celeste");
   await botao(page, "Adicionar").click();
   await titulo(page).fill("Celeste 64");
@@ -98,7 +96,7 @@ test("o vínculo sobrevive a uma correção do título, mas não a outro título
 }) => {
   await buscaResponde(page, ["movie/1", "Dune", 2021]);
   await page.goto("/");
-  await page.getByRole("button", { name: "Adicionar item" }).click();
+  await page.getByRole("button", { name: "Adicionar", exact: true }).click();
   await escolher(page, "dune", "Dune");
   await titulo(page).press("End");
   await page.keyboard.type(" (2021)");
@@ -118,9 +116,8 @@ test("um item que entrou por outra aba é recusado, e o aviso aparece em seguida
   page,
 }) => {
   await buscaResponde(page);
-  await page.goto("/");
-  await page.getByRole("button", { name: "Adicionar item" }).click();
-  await janela(page).getByText("Jogo", { exact: true }).click();
+  await page.goto("/jogos");
+  await page.getByRole("button", { name: "Adicionar jogo" }).click();
   await titulo(page).fill("Celeste");
   guardar({ titulo: "Celeste" });
   await botao(page, "Adicionar").click();

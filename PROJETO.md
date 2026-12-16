@@ -3,7 +3,7 @@
 Este arquivo conta o que é o projeto, em que pé está, o que vem a seguir e por que cada decisão foi
 tomada. É atualizado no fim de cada etapa. Para instalar e rodar, veja o [README](README.md).
 
-Última atualização: 16/12/2026. Etapas 1 a 4 concluídas. Desenhos à espera de aprovação: **4B, Seção de jogos**, e **5, Adicionar e editar**.
+Última atualização: 16/12/2026. Etapas 1 a 4 e 4B concluídas. Etapa atual: **5, Adicionar e editar** (desenho pronto, à espera de aprovação).
 
 ## O que é
 
@@ -27,13 +27,13 @@ pela sua etapa do plano.
 
 | Parte | Situação | O que falta |
 | --- | --- | --- |
-| Coleção (página principal) | Funciona | Procurar dentro da coleção, testar com muitos itens |
+| Páginas Filmes e séries e Jogos | Funcionam | Procurar dentro da coleção, testar com muitos itens |
 | Adicionar e editar | Funciona, e avisa quando o item já existe | Conforto ao dar nota, desfazer exclusão |
 | Busca de filmes e séries (TMDB) | Pronta, só testada com respostas simuladas | Chave e teste real |
 | Busca de jogos (IGDB) | Pronta, só testada com respostas simuladas | Credencial e teste real |
 | Ficha do item | Funciona | Revisão de conteúdo e desenho |
 | Tier lists | Funcionam com mouse, botões e teclado | Renomear lista, conforto com muitos itens |
-| Jogos 100% | Marcação manual | Steam |
+| Jogos 100% | Marcação manual, em destaque na página Jogos | Steam |
 | Livros e HQs | Não começou | Tudo |
 
 Pontos fracos conhecidos da base:
@@ -178,7 +178,7 @@ padrão do navegador saíram.
 
 Conferido: as telas reais, medidas no navegador, só têm os seis tamanhos de letra. São 163 testes de regras e 29 no navegador.
 
-### 4B. Seção de jogos (desenho à espera de aprovação)
+### 4B. Seção de jogos (concluída em 16/12/2026)
 
 Pedida em 16/12/2026: os jogos deixam de ficar misturados com filmes e séries e ganham uma página própria. Vem antes da etapa 5
 porque o botão de adicionar passa a existir em duas páginas.
@@ -191,16 +191,21 @@ porque o botão de adicionar passa a existir em duas páginas.
 os dois. É aqui que os jogos da Steam vão entrar, na etapa 9.
 
 **Tier lists** (`/tier-lists`). Página nova com todas as listas e o botão "Nova tier list". Filmes e séries e Jogos continuam
-mostrando ao lado as listas que servem para eles, também com o botão de criar, que já sugere o que entra. Uma lista de "Tudo"
-aparece nos dois lugares e pode misturar jogos com filmes e séries.
+mostrando ao lado as listas que servem para eles, também com o botão de criar, que já sugere o que entra. Uma lista de
+"Filmes, séries e jogos" (antes "Tudo da coleção") aparece nos dois lugares e pode misturar jogos com filmes e séries.
 
 **Adicionar.** Em Jogos, "Adicionar jogo" abre direto em jogo, sem perguntar o tipo. Em Filmes e séries, só se escolhe entre os dois.
+Por isso, ao editar, um filme ou série não vira mais jogo, nem o contrário: é preciso excluir e adicionar na página certa.
+
+**Exemplos.** Entram e saem por página: remover os de jogos não mexe nos filmes.
 
 **Dados.** Nada muda no banco. Itens, notas e listas continuam como estão, inclusive "Jogos que fiz 100%".
 
 **Fica de fora.** A Steam (etapa 9), procurar dentro da coleção (etapa 6) e separar filmes de séries.
 
 Pronta quando: nenhum jogo aparece em Filmes e séries, e dá para criar uma tier list a partir das três páginas.
+
+Conferido: os dois critérios viraram testes, e as páginas cabem em janelas de 375, 700 e 1024. São 177 testes de regras e 35 no navegador.
 
 ### 5. Adicionar e editar (desenho à espera de aprovação)
 
@@ -382,3 +387,5 @@ Nada aqui está prometido. Entra em uma etapa só se for combinado.
 - **16/12/2026.** Etapa 4 concluída: medidas e cores com regra, componentes únicos, página interna `/sistema` e erros junto
   de cada campo. Os testes acharam um defeito no foco do teclado, que começava quase invisível e levava um instante para
   aparecer; já corrigido.
+- **16/12/2026.** Seção de jogos (4B) concluída: Filmes e séries, Jogos e Tier lists viraram três páginas, com os links no topo.
+  O banco não mudou.

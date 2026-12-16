@@ -3,8 +3,8 @@ import { Caprasimo, Libre_Franklin } from "next/font/google";
 import Image from "next/image";
 import Link from "next/link";
 import { InlineScript } from "@/components/inline-script";
-import { BotaoLink } from "@/components/botao";
 import { BotaoModo } from "@/components/botao-modo";
+import { Navegacao } from "@/components/navegacao";
 import "./globals.css";
 
 const caprasimo = Caprasimo({
@@ -38,15 +38,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <InlineScript html={aplicarModo} />
       </head>
       <body className="min-h-dvh">
-        <header className="sticky top-0 z-20 border-b-3 border-double border-texto bg-fundo">
-          <div className="pagina flex min-h-16 items-center justify-between gap-4">
+        <header className="z-20 border-b-3 border-double border-texto bg-fundo sm:sticky sm:top-0">
+          <div className="pagina flex min-h-16 flex-wrap items-center justify-between gap-x-4">
             <Link href="/" className="titulo text-subtitulo">
               Créditos Finais
             </Link>
-            <nav aria-label="Principal" className="flex items-center gap-6">
-              <BotaoLink variante="link" href="/#tier-lists">
-                Tier lists
-              </BotaoLink>
+            <nav aria-label="Principal" className="flex flex-wrap items-center gap-x-4 sm:gap-x-6">
+              <Navegacao />
               <BotaoModo />
             </nav>
           </div>

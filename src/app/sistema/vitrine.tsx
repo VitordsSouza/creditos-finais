@@ -12,7 +12,7 @@ import type { ResumoLista } from "@/db/consultas";
 import { TIERS, type Tipo } from "@/lib/dominio";
 
 const LETRAS = [
-  ["Faixa, 28", "titulo text-faixa", "Minha coleção"],
+  ["Faixa, 28", "titulo text-faixa", "Meus jogos"],
   ["Título, 22", "titulo text-titulo", "Jogos que fiz 100%"],
   ["Subtítulo, 18", "titulo text-subtitulo", "Duna: Parte 2"],
   ["Campo, 16", "text-entrada", "O que se escreve no formulário"],
@@ -170,7 +170,7 @@ export function Vitrine() {
           <Entrada rotulo="Vazio" placeholder="https://" />
           <Entrada rotulo="Data" type="date" />
           <Selecao rotulo="Seleção">
-            <option>Tudo da coleção</option>
+            <option>Filmes, séries e jogos</option>
             <option>Só jogos</option>
           </Selecao>
           <AreaDeTexto rotulo="Texto longo" rows={2} defaultValue="Revi no cinema." />

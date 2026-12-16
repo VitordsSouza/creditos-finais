@@ -10,13 +10,13 @@ test.describe("quando algo falha", () => {
     guardar({ titulo: "Celeste", nota: 9 });
     noBanco("alter table itens rename to itens_fora");
     try {
-      await page.goto("/");
+      await page.goto("/jogos");
       await expect(page.getByRole("heading", { name: "Esta página não abriu" })).toBeVisible();
     } finally {
       noBanco("alter table itens_fora rename to itens");
     }
     await page.getByRole("button", { name: "Tentar de novo" }).click();
-    await expect(page.getByText("1 item guardado")).toBeVisible();
+    await expect(page.getByText("1 jogo", { exact: true })).toBeVisible();
   });
 
   test("app fechado no meio de uma ação leva à tela de erro", async ({ page }) => {
@@ -27,7 +27,7 @@ test.describe("quando algo falha", () => {
     await page.getByRole("button", { name: "Carregar exemplos" }).click();
     await expect(page.getByRole("heading", { name: "Esta página não abriu" })).toBeVisible();
     await page.getByRole("button", { name: "Tentar de novo" }).click();
-    await expect(page.getByRole("heading", { name: "Sua coleção está vazia" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Nenhum filme ou série ainda" })).toBeVisible();
   });
 });
 
@@ -39,7 +39,7 @@ test.describe("endereço que não existe", () => {
       await page.goto(endereco);
       await expect(page.getByRole("heading", { name: "Esta página não existe" })).toBeVisible();
     }
-    await page.getByRole("link", { name: "Voltar para a coleção" }).click();
-    await expect(page.getByRole("heading", { name: "Minha coleção" })).toBeVisible();
+    await page.getByRole("link", { name: "Ir para o início" }).click();
+    await expect(page.getByRole("heading", { name: "Filmes e séries" })).toBeVisible();
   });
 });

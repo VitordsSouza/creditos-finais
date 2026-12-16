@@ -1,18 +1,8 @@
-import { Suspense } from "react";
-import { Colecao } from "@/components/colecao";
-import { Faixa } from "@/components/faixa";
-import { PainelListas } from "@/components/painel-listas";
-import { buscarItens, buscarListas } from "@/db/consultas";
+import type { Metadata } from "next";
+import { PaginaDaSecao } from "@/components/pagina-da-secao";
 
-export default function Inicio() {
-  return (
-    <Suspense fallback={<Faixa>Carregando…</Faixa>}>
-      <Conteudo />
-    </Suspense>
-  );
-}
+export const metadata: Metadata = { title: { absolute: "Filmes e séries | Créditos Finais" } };
 
-async function Conteudo() {
-  const [itens, listas] = await Promise.all([buscarItens(), buscarListas()]);
-  return <Colecao itens={itens} listas={listas} painel={<PainelListas listas={listas} />} />;
+export default function FilmesESeries() {
+  return <PaginaDaSecao secao="filmesESeries" />;
 }

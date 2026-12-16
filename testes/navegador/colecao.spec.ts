@@ -8,21 +8,21 @@ test.describe("sem chave de busca", () => {
   test.use({ erroEsperado: /status of 502/ });
 
   test("adiciona à mão e continua lá depois de recarregar", async ({ page }) => {
-    await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Sua coleção está vazia" })).toBeVisible();
+    await page.goto("/jogos");
+    await expect(page.getByRole("heading", { name: "Nenhum jogo ainda" })).toBeVisible();
 
-    await page.getByRole("button", { name: "Adicionar item" }).click();
-    const janela = page.getByRole("dialog", { name: "Adicionar item" });
-    await janela.getByText("Jogo", { exact: true }).click();
+    await page.getByRole("button", { name: "Adicionar jogo" }).click();
+    const janela = page.getByRole("dialog", { name: "Adicionar jogo" });
+    await expect(janela.getByRole("radio")).toHaveCount(0);
     await janela.getByRole("combobox", { name: "Título" }).fill("Celeste");
     await expect(janela.getByRole("status")).toContainText("falta a credencial do IGDB");
     await janela.getByLabel("Ano").fill("2018");
     await janela.getByRole("spinbutton", { name: "Nota" }).fill("9.5");
     await janela.getByLabel("Completei 100% deste jogo").check();
-    await janela.getByRole("button", { name: "Adicionar" }).click();
+    await janela.getByRole("button", { name: "Adicionar", exact: true }).click();
 
     await expect(janela).toBeHidden();
-    await expect(page.getByText("1 item guardado")).toBeVisible();
+    await expect(page.getByText("1 jogo, 1 completado 100%")).toBeVisible();
     await page.reload();
     await expect(capas(page)).toHaveAccessibleName("Celeste, nota 9,5, completado 100%");
   });
@@ -55,7 +55,7 @@ test("a busca sugere, e escolher pelo teclado preenche ano e capa", async ({ pag
     }),
   );
   await page.goto("/");
-  await page.getByRole("button", { name: "Adicionar item" }).click();
+  await page.getByRole("button", { name: "Adicionar", exact: true }).click();
 
   const titulo = page.getByRole("combobox", { name: "Título" });
   await titulo.fill("duna");
@@ -88,7 +88,7 @@ test("Esc fecha só as sugestões e mantém o que foi digitado", async ({ page }
     }),
   );
   await page.goto("/");
-  await page.getByRole("button", { name: "Adicionar item" }).click();
+  await page.getByRole("button", { name: "Adicionar", exact: true }).click();
   const titulo = page.getByRole("combobox", { name: "Título" });
   await titulo.fill("duna");
   await expect(sugestoes(page)).toBeVisible();
@@ -102,7 +102,7 @@ test("Esc fecha só as sugestões e mantém o que foi digitado", async ({ page }
 
 test("edita a nota e exclui só depois de confirmar", async ({ page }) => {
   guardar({ titulo: "Celeste", nota: 8 });
-  await page.goto("/");
+  await page.goto("/jogos");
 
   await page.getByRole("button", { name: "Editar" }).click();
   await page.getByRole("spinbutton", { name: "Nota" }).fill("10");
@@ -113,16 +113,16 @@ test("edita a nota e exclui só depois de confirmar", async ({ page }) => {
   await page.getByRole("button", { name: "Excluir" }).click();
   expect(noBanco("select id from itens")).toHaveLength(1);
   await page.getByRole("button", { name: "Confirmar exclusão" }).click();
-  await expect(page.getByRole("heading", { name: "Sua coleção está vazia" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Nenhum jogo ainda" })).toBeVisible();
 });
 
 test("um erro de preenchimento é explicado sem perder o que foi escrito", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Adicionar item" }).click();
+  await page.getByRole("button", { name: "Adicionar", exact: true }).click();
   await page.getByRole("combobox", { name: "Título" }).fill("X");
   await page.getByLabel("Ano").fill("98");
   await page.getByLabel("Comentário").fill("Texto longo que não pode sumir");
-  await page.getByRole("button", { name: "Adicionar", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Adicionar", exact: true }).click();
 
   await expect(page.getByRole("dialog").getByRole("alert")).toHaveText(
     "O ano precisa ter 4 dígitos.",
@@ -133,7 +133,7 @@ test("um erro de preenchimento é explicado sem perder o que foi escrito", async
 test("filtra por tipo e ordena, com os sem nota no fim", async ({ page }) => {
   guardar({ tipo: "filme", titulo: "Ágora" });
   guardar({ tipo: "filme", titulo: "Duna", nota: 8.5 });
-  guardar({ tipo: "jogo", titulo: "Bastion", nota: 9 });
+  guardar({ tipo: "serie", titulo: "Bastion", nota: 9 });
   guardar({ tipo: "filme", titulo: "Zodíaco", nota: 0 });
   await page.goto("/");
 

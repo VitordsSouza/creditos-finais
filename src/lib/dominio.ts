@@ -51,12 +51,41 @@ export const FILTROS = ["tudo", "filme", "serie", "jogo", "jogo100"] as const;
 export type Filtro = (typeof FILTROS)[number];
 
 export const NOME_FILTRO: Record<Filtro, string> = {
-  tudo: "Tudo da coleção",
+  tudo: "Filmes, séries e jogos",
   filme: "Só filmes",
   serie: "Só séries",
   jogo: "Só jogos",
   jogo100: "Só jogos 100%",
 };
+
+/** As páginas da coleção. Cada tipo mora em uma só. */
+export const SECOES = ["filmesESeries", "jogos"] as const;
+export type Secao = (typeof SECOES)[number];
+
+export const TIPOS_DA_SECAO: Record<Secao, readonly [Tipo, ...Tipo[]]> = {
+  filmesESeries: ["filme", "serie"],
+  jogos: ["jogo"],
+};
+
+/** As tier lists que interessam a cada página. O primeiro filtro é o sugerido ao criar uma lista. */
+export const FILTROS_DA_SECAO: Record<Secao, readonly Filtro[]> = {
+  filmesESeries: ["filme", "serie", "tudo"],
+  jogos: ["jogo100", "jogo", "tudo"],
+};
+
+/** A linha embaixo do título da página. */
+export function resumoDaSecao(secao: Secao, itens: { completou100: boolean }[]) {
+  const total = itens.length;
+  if (secao === "filmesESeries") {
+    if (total === 0) return "Nenhum título guardado";
+    return total === 1 ? "1 título guardado" : `${total} títulos guardados`;
+  }
+  if (total === 0) return "Nenhum jogo guardado";
+  const cem = itens.filter((i) => i.completou100).length;
+  const jogos = total === 1 ? "1 jogo" : `${total} jogos`;
+  if (cem === 0) return jogos;
+  return `${jogos}, ${cem} ${cem === 1 ? "completado" : "completados"} 100%`;
+}
 
 export type Posicoes = Record<Tier, number[]>;
 

@@ -33,7 +33,7 @@ test("a capa continua aparecendo quando o site de origem sai do ar", async ({ pa
   guardar({ titulo: "Celeste" });
   noBanco("update itens set capa_url = ?", `${endereco}/capa.png`);
 
-  await page.goto("/");
+  await page.goto("/jogos");
   const imagem = capas(page).getByRole("img", { name: "Celeste" });
   const largura = () => imagem.evaluate((i: HTMLImageElement) => i.naturalWidth);
   await expect.poll(largura).toBe(1);
@@ -55,7 +55,7 @@ test.describe("sem capa disponível", () => {
   test("mostra a estampa com o título, já na primeira visita", async ({ page }) => {
     guardar({ titulo: "Celeste" });
     noBanco("update itens set capa_url = ?", `${endereco}/nada.png`);
-    await page.goto("/");
+    await page.goto("/jogos");
     await expect(capas(page).getByRole("img")).toHaveCount(0);
     await expect(capas(page).locator("svg")).toBeVisible();
   });

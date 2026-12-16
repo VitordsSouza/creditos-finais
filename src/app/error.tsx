@@ -26,7 +26,7 @@ export default function Falha({ error, retry }: { error: unknown; retry: () => v
         <Botao variante="principal" onClick={() => retry()}>
           Tentar de novo
         </Botao>
-        <BotaoLink href="/">Voltar para a coleção</BotaoLink>
+        <BotaoLink href="/">Ir para o início</BotaoLink>
       </div>
     </main>
   );

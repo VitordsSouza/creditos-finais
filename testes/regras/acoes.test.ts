@@ -119,12 +119,23 @@ test("editar muda só aquele item", async () => {
 });
 
 test("remover exemplos não leva os itens da pessoa, nem um exemplo que ela editou", async () => {
-  await adicionarExemplos();
+  await adicionarExemplos("filmesESeries");
+  await adicionarExemplos("jogos");
   expect(await buscarItens()).toHaveLength(EXEMPLOS.length);
   await novo({ titulo: "Meu jogo" });
   await salvarItem(1, dados({ tipo: "serie", titulo: "Dark, editado" }));
-  await removerExemplos();
+  await removerExemplos("jogos");
+  await removerExemplos("filmesESeries");
   expect((await buscarItens()).map((i) => i.titulo)).toEqual(["Meu jogo", "Dark, editado"]);
+});
+
+test("os exemplos de uma página não mexem nos da outra", async () => {
+  await adicionarExemplos("jogos");
+  const jogos = await buscarItens();
+  expect(new Set(jogos.map((i) => i.tipo))).toEqual(new Set(["jogo"]));
+  await adicionarExemplos("filmesESeries");
+  await removerExemplos("filmesESeries");
+  expect(await buscarItens()).toEqual(jogos);
 });
 
 test("a lista guarda a ordem, e classificar nunca muda a nota", async () => {

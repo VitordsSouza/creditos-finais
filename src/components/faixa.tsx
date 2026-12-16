@@ -1,10 +1,10 @@
-/** A faixa de abertura da página principal. Aparece igual enquanto a coleção carrega. */
-export function Faixa({ children }: { children: React.ReactNode }) {
+/** A faixa que abre cada página. Aparece igual enquanto o conteúdo carrega. */
+export function Faixa({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
     <div className="relative overflow-hidden bg-destaque text-sobre-destaque">
       <FaixasRetro />
       <div className="relative pagina py-8 sm:py-12">
-        <h1 className="titulo text-faixa">Minha coleção</h1>
+        <h1 className="titulo text-faixa">{titulo}</h1>
         <p className="mt-1">{children}</p>
       </div>
     </div>

@@ -154,8 +154,8 @@ export function Quadro({
 
   return (
     <>
-      <BotaoLink variante="link" href="/">
-        Voltar para a coleção
+      <BotaoLink variante="link" href="/tier-lists">
+        Todas as tier lists
       </BotaoLink>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">

@@ -17,7 +17,7 @@ test.describe("com três jogos 100% e um filme", () => {
     guardar({ titulo: "Hollow Knight", nota: 8, cem: true });
     guardar({ tipo: "filme", titulo: "Duna", nota: 10 });
 
-    await page.goto("/");
+    await page.goto("/tier-lists");
     await page.getByRole("button", { name: "Nova tier list" }).click();
     await page.getByLabel("Nome").fill("Meus 100%");
     await page.getByLabel("O que entra").selectOption("Só jogos 100%");
@@ -91,10 +91,13 @@ test.describe("com três jogos 100% e um filme", () => {
     });
   });
 
-  test("excluir a lista pede confirmação e mantém a coleção", async ({ page }) => {
+  test("excluir a lista pede confirmação, volta para as listas e mantém os itens", async ({
+    page,
+  }) => {
     await page.getByRole("button", { name: "Excluir lista" }).click();
     await page.getByRole("button", { name: "Confirmar exclusão" }).click();
-    await expect(page.getByText("4 itens guardados")).toBeVisible();
+    await expect(page.getByText("Nenhuma lista criada")).toBeVisible();
     expect(noBanco("select id from listas")).toEqual([]);
+    expect(noBanco("select id from itens")).toHaveLength(4);
   });
 });

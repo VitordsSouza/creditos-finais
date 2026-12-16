@@ -52,7 +52,7 @@ for (const modo of ["claro", "escuro"]) {
 
 test("o botão principal responde ao mouse e mostra o foco do teclado", async ({ page }) => {
   await page.goto("/");
-  const botao = page.getByRole("button", { name: "Adicionar item" });
+  const botao = page.getByRole("button", { name: "Adicionar", exact: true });
   const normal = await estilo(botao, "background-color");
   await botao.hover();
   await expect.poll(() => estilo(botao, "background-color")).not.toBe(normal);
@@ -66,7 +66,7 @@ test("o botão principal responde ao mouse e mostra o foco do teclado", async ({
 
 test("cada erro aparece no seu campo, que recebe o foco, e some ao corrigir", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Adicionar item" }).click();
+  await page.getByRole("button", { name: "Adicionar", exact: true }).click();
   const janela = page.getByRole("dialog");
   const adicionar = janela.getByRole("button", { name: "Adicionar", exact: true });
   const erro = janela.getByRole("alert");
@@ -113,7 +113,7 @@ test("uma lista sem nome pede o nome, e o campo recebe o foco", async ({ page })
 test("a capa escolhida ganha a moldura forte, e só ela", async ({ page }) => {
   guardar({ titulo: "Celeste" });
   guardar({ titulo: "Hades" });
-  await page.goto("/");
+  await page.goto("/jogos");
   const moldura = (titulo: string) =>
     estilo(capas(page).filter({ hasText: titulo }).locator("> span").first(), "box-shadow");
   // Sem escolha, a marcada é a que está na ficha: a primeira da grade.

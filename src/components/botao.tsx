@@ -38,6 +38,26 @@ export function BotaoLink({
   return <Link className={`${VARIANTE[variante]} ${className}`} {...resto} />;
 }
 
+const ABA =
+  "min-h-11 border-b-2 border-transparent text-corpo font-semibold text-suave transition-colors sobre:border-linha sobre:text-texto apertado:border-suave";
+
+/** Link do topo. O da página atual ganha o mesmo traço forte do filtro escolhido. */
+export function LinkDePagina({
+  atual,
+  ...resto
+}: {
+  /** "page" na própria página; "true" em outra que fica dentro dela. */
+  atual?: "page" | "true";
+} & Omit<ComponentProps<typeof Link>, "className">) {
+  return (
+    <Link
+      aria-current={atual}
+      className={`${ABA} inline-flex items-center aria-[current]:border-texto aria-[current]:text-texto`}
+      {...resto}
+    />
+  );
+}
+
 /** Um dos filtros de uma fileira. O escolhido ganha o traço forte embaixo. */
 export function Filtro({
   nome,
@@ -52,7 +72,7 @@ export function Filtro({
     <button
       type="button"
       aria-pressed={ligado}
-      className="min-h-11 border-b-2 border-transparent text-corpo font-semibold text-suave transition-colors sobre:border-linha sobre:text-texto apertado:border-suave aria-pressed:border-texto aria-pressed:text-texto"
+      className={`${ABA} aria-pressed:border-texto aria-pressed:text-texto`}
       {...resto}
     >
       {nome} <span className="font-normal tabular-nums">{total}</span>

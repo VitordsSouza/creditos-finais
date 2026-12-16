@@ -7,9 +7,10 @@ import type { ItemDaColecao } from "@/db/consultas";
 import {
   formatarNota,
   NOME_TIPO,
-  TIPOS,
+  TIPOS_DA_SECAO,
   trocouDeTitulo,
   vinculoServe,
+  type Secao,
   type Tipo,
   type Vinculo,
 } from "@/lib/dominio";
@@ -32,20 +33,28 @@ import { Janela } from "./janela";
 
 const ARTIGO: Record<Tipo, string> = { filme: "um filme", serie: "uma série", jogo: "um jogo" };
 
+const TITULO_AO_ADICIONAR: Record<Secao, string> = {
+  filmesESeries: "Adicionar filme ou série",
+  jogos: "Adicionar jogo",
+};
+
 export function FormularioItem({
+  secao,
   item,
   colecao,
   tipoInicial,
   aoAbrir,
   aoFechar,
 }: {
+  secao: Secao;
   item: ItemDaColecao | null;
-  /** Para avisar na hora quando o item já existe. */
+  /** Os itens da mesma página, para avisar na hora quando um já existe. */
   colecao: ItemDaColecao[];
   tipoInicial: Tipo;
   aoAbrir: (item: ItemDaColecao) => void;
   aoFechar: () => void;
 }) {
+  const tipos = TIPOS_DA_SECAO[secao];
   const [tipo, setTipo] = useState<Tipo>(item?.tipo ?? tipoInicial);
   const [titulo, setTitulo] = useState(item?.titulo ?? "");
   const [ano, setAno] = useState(item?.ano?.toString() ?? "");
@@ -112,7 +121,7 @@ export function FormularioItem({
   }
 
   return (
-    <Janela titulo={item ? "Editar item" : "Adicionar item"} aoFechar={aoFechar}>
+    <Janela titulo={item ? "Editar item" : TITULO_AO_ADICIONAR[secao]} aoFechar={aoFechar}>
       <form
         onSubmit={enviar}
         onChange={(e) => {
@@ -121,24 +130,28 @@ export function FormularioItem({
         noValidate
         className="grid gap-6"
       >
-        <fieldset>
-          <legend className="sr-only">Tipo</legend>
-          <div className="grid grid-cols-3 gap-2">
-            {TIPOS.map((t) => (
-              <Opcao
-                key={t}
-                nome={NOME_TIPO[t].um}
-                name="tipo"
-                value={t}
-                checked={tipo === t}
-                onChange={() => {
-                  setTipo(t);
-                  setConferir(false);
-                }}
-              />
-            ))}
-          </div>
-        </fieldset>
+        {tipos.length === 1 ? (
+          <input type="hidden" name="tipo" value={tipo} />
+        ) : (
+          <fieldset>
+            <legend className="sr-only">Tipo</legend>
+            <div className="grid grid-cols-2 gap-2">
+              {tipos.map((t) => (
+                <Opcao
+                  key={t}
+                  nome={NOME_TIPO[t].um}
+                  name="tipo"
+                  value={t}
+                  checked={tipo === t}
+                  onChange={() => {
+                    setTipo(t);
+                    setConferir(false);
+                  }}
+                />
+              ))}
+            </div>
+          </fieldset>
+        )}
 
         <div className="relative grid grid-cols-[1fr_6rem] items-start gap-3">
           <CampoTitulo

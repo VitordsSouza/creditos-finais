@@ -1,5 +1,15 @@
 import { expect, test } from "vitest";
-import { formatarNota, passaNoFiltro, trocouDeTitulo } from "@/lib/dominio";
+import {
+  FILTROS,
+  FILTROS_DA_SECAO,
+  formatarNota,
+  passaNoFiltro,
+  resumoDaSecao,
+  SECOES,
+  TIPOS,
+  TIPOS_DA_SECAO,
+  trocouDeTitulo,
+} from "@/lib/dominio";
 
 test("formata a nota em português, com uma casa", () => {
   expect(formatarNota(9.5)).toBe("9,5");
@@ -38,4 +48,33 @@ test("corrigir o título não é trocar de obra; apagar ou escrever por cima é"
   expect(trocouDeTitulo("Duna", "")).toBe(true);
   expect(trocouDeTitulo("Duna", "D")).toBe(true);
   expect(trocouDeTitulo("Duna", "Hades")).toBe(true);
+});
+
+test("cada tipo mora em uma página só, e nenhum fica de fora", () => {
+  expect(SECOES.flatMap((s) => TIPOS_DA_SECAO[s]).sort()).toEqual([...TIPOS].sort());
+});
+
+test("cada página mostra as listas que podem receber os seus itens, e só elas", () => {
+  for (const secao of SECOES) {
+    const itens = TIPOS_DA_SECAO[secao].flatMap((tipo) => [
+      { tipo, completou100: false },
+      { tipo, completou100: tipo === "jogo" },
+    ]);
+    const servem = FILTROS.filter((f) => itens.some((i) => passaNoFiltro(i, f)));
+    expect([...FILTROS_DA_SECAO[secao]].sort(), secao).toEqual([...servem].sort());
+  }
+});
+
+test("o resumo da página conta em português", () => {
+  const itens = (total: number, cem = 0) =>
+    Array.from({ length: total }, (_, i) => ({ completou100: i < cem }));
+  expect([0, 1, 7].map((n) => resumoDaSecao("filmesESeries", itens(n)))).toEqual([
+    "Nenhum título guardado",
+    "1 título guardado",
+    "7 títulos guardados",
+  ]);
+  expect(resumoDaSecao("jogos", itens(0))).toBe("Nenhum jogo guardado");
+  expect(resumoDaSecao("jogos", itens(1))).toBe("1 jogo");
+  expect(resumoDaSecao("jogos", itens(2, 1))).toBe("2 jogos, 1 completado 100%");
+  expect(resumoDaSecao("jogos", itens(5, 3))).toBe("5 jogos, 3 completados 100%");
 });

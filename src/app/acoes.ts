@@ -10,9 +10,11 @@ import {
   FILTROS,
   TIERS,
   TIPOS,
+  TIPOS_DA_SECAO,
   vinculoServe,
   type Filtro,
   type Posicoes,
+  type Secao,
   type Tipo,
   type Vinculo,
 } from "@/lib/dominio";
@@ -111,16 +113,21 @@ export async function excluirItem(id: number) {
   refresh();
 }
 
-export async function adicionarExemplos() {
+/** Os exemplos entram e saem por página: mexer nos de jogos não toca nos filmes. */
+export async function adicionarExemplos(secao: Secao) {
+  const daqui = EXEMPLOS.filter((e) => TIPOS_DA_SECAO[secao].includes(e.tipo));
   getDb()
     .insert(itens)
-    .values(EXEMPLOS.map((e) => ({ ...e, exemplo: true })))
+    .values(daqui.map((e) => ({ ...e, exemplo: true })))
     .run();
   refresh();
 }
 
-export async function removerExemplos() {
-  getDb().delete(itens).where(eq(itens.exemplo, true)).run();
+export async function removerExemplos(secao: Secao) {
+  getDb()
+    .delete(itens)
+    .where(and(eq(itens.exemplo, true), inArray(itens.tipo, [...TIPOS_DA_SECAO[secao]])))
+    .run();
   refresh();
 }
 
@@ -136,7 +143,7 @@ export async function criarLista(dados: FormData): Promise<Resultado> {
 
 export async function excluirLista(id: number) {
   getDb().delete(listas).where(eq(listas.id, id)).run();
-  redirect("/");
+  redirect("/tier-lists");
 }
 
 /** Substitui a classificação inteira da lista pela que está na tela. */
