@@ -1,4 +1,4 @@
-// Garante que as telas só usam as medidas do sistema visual (PROJETO.md, etapa 4).
+// Garante que as telas só usam as medidas do sistema visual (PROJETO.md, seção 4).
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, test } from "vitest";
@@ -7,7 +7,7 @@ const RAIZ = path.resolve(import.meta.dirname, "../../src");
 
 const LETRAS = ["faixa", "titulo", "subtitulo", "entrada", "corpo", "detalhe"];
 const CORES =
-  /^(destaque|secundaria(-sobre|-apertada)?|sobre-destaque|sobre-secundaria|escura|fundo|texto|superficie|linha|suave|transparent)(\/\d+)?$/;
+  /^(destaque|secundaria(-sobre|-apertada)?|sobre-destaque|sobre-secundaria|escura|fundo|texto|superficie|elevada|linha|suave|realce|estrela|current|transparent)(\/\d+)?$/;
 /** Passos de 4 pixels; "px" é a linha fina; topo e gaveta são alturas fixas da página. */
 const ESPACOS = /^(0|px|1|2|3|4|6|8|12|auto|topo|gaveta)$/;
 const PALAVRAS_DE_TEXTO = /^(left|center|right|balance|pretty|wrap|nowrap)$/;
@@ -29,7 +29,7 @@ function problema(classe: string): string | undefined {
     return /^(normal|semibold)$/.test(m[1]) ? undefined : "peso de letra fora do sistema";
   if (/^(leading|tracking)-/.test(nome)) return "a altura da linha vem junto com a letra";
   if ((m = nome.match(/^rounded(?:-(?:[trblse]|[tb][lr]))?(?:-(.+))?$/)))
-    return m[1] === "canto" ? undefined : "canto fora do sistema";
+    return /^(canto|cartao|pleno)$/.test(m[1]) ? undefined : "canto fora do sistema";
   if ((m = nome.match(/^(?:border|ring|outline|divide)(?:-[trblxyse])?-(.+)$/))) {
     if (/^(offset-2|inset)$/.test(m[1]) || PALAVRAS_DE_BORDA.test(m[1])) return;
     // Espessuras de 0 a 3, ou só o lado (border-t, divide-y), que vale 1.
@@ -38,7 +38,7 @@ function problema(classe: string): string | undefined {
       : "moldura fora do sistema";
   }
   if ((m = nome.match(/^(?:bg|accent|fill|stroke|decoration)-(.+)$/)))
-    return CORES.test(m[1]) || /^(2|dashed)$/.test(m[1]) ? undefined : "cor fora do sistema";
+    return CORES.test(m[1]) || /^(none|2|3|dashed)$/.test(m[1]) ? undefined : "cor fora do sistema";
   if (/^(duration|ease|delay|animate)-/.test(nome) || nome === "transition-all")
     return "movimento fora do sistema";
 }
@@ -60,7 +60,7 @@ const arquivos = fs
   }));
 
 // O título dentro da estampa acompanha o tamanho da capa, por isso não segue a escala.
-const PROPORCIONAIS = ["py-[8cqi]", "pr-[6cqi]", "pl-[10cqi]", "leading-[1.05]"];
+const PROPORCIONAIS = ["p-[8cqi]", "leading-[1.05]"];
 
 test.each(arquivos)("$nome usa só as medidas do sistema", ({ nome, codigo }) => {
   const soltas = classes(codigo)
@@ -79,7 +79,7 @@ test.each(arquivos)("$nome não tem cor escrita à mão", ({ codigo }) => {
 test("só os componentes do sistema criam botões e campos", () => {
   // Estes têm desenho próprio: o campo com sugestões e as capas que se escolhem.
   const permitidos = ["botao", "campo", "selo"].map((c) => `components/${c}.tsx`);
-  const comCapa = ["components/colecao.tsx", "app/sistema/vitrine.tsx"];
+  const comCapa = ["components/colecao.tsx", "components/destaque.tsx", "app/sistema/vitrine.tsx"];
   for (const { nome, codigo } of arquivos) {
     if (permitidos.includes(nome)) continue;
     const botoes = codigo.match(/<button\b/g)?.length ?? 0;
@@ -122,6 +122,7 @@ describe("o próprio teste", () => {
     "font-semibold",
     "rounded-canto",
     "rounded-tl-canto",
+    "rounded-cartao",
     "border",
     "border-2",
     "border-suave",

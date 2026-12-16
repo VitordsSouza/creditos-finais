@@ -11,6 +11,7 @@ import {
   TIERS,
   TIPOS,
   TIPOS_DA_SECAO,
+  notaValida,
   vinculoServe,
   type Filtro,
   type Posicoes,
@@ -108,14 +109,26 @@ export async function salvarItem(
   return resultado;
 }
 
+/** Só a nota, sem abrir o formulário. Como em qualquer edição, o item deixa de ser um exemplo. */
+export async function darNota(id: number, nota: number): Promise<Resultado> {
+  if (!notaValida(nota)) return { erro: "A nota precisa ficar entre 0 e 10." };
+  const mudou = getDb()
+    .update(itens)
+    .set({ nota, exemplo: false, alteradoEm: new Date() })
+    .where(eq(itens.id, id))
+    .run();
+  refresh();
+  return mudou.changes ? {} : { erro: "Este item não existe mais. Ele pode ter sido excluído." };
+}
+
 export async function excluirItem(id: number) {
   getDb().delete(itens).where(eq(itens.id, id)).run();
   refresh();
 }
 
-/** Os exemplos entram e saem por página: mexer nos de jogos não toca nos filmes. */
-export async function adicionarExemplos(secao: Secao) {
-  const daqui = EXEMPLOS.filter((e) => TIPOS_DA_SECAO[secao].includes(e.tipo));
+/** Os exemplos entram e saem por página: mexer nos de jogos não toca nos filmes. Sem página, entram todos. */
+export async function adicionarExemplos(secao?: Secao) {
+  const daqui = EXEMPLOS.filter((e) => !secao || TIPOS_DA_SECAO[secao].includes(e.tipo));
   getDb()
     .insert(itens)
     .values(daqui.map((e) => ({ ...e, exemplo: true })))

@@ -74,6 +74,7 @@ Leia o SQL gerado antes: um campo obrigatório novo precisa de um valor padrão 
 ## Onde mexer
 
 - Cores: as 4 primeiras variáveis de `src/app/globals.css`
+- Tela inicial: `src/app/page.tsx`; topo: `src/components/topo.tsx`
 - Tiers, tipos e filtros: `src/lib/dominio.ts`
 - Regras das posições nas tier lists: `src/lib/quadro.ts`
 - Regras de item repetido: `src/lib/repetidos.ts`

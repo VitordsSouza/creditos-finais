@@ -7,7 +7,7 @@ import { NovaLista } from "./nova-lista";
 export function PainelListas({ secao, listas }: { secao: Secao; listas: ResumoLista[] }) {
   return (
     <aside aria-labelledby="titulo-listas">
-      <h2 id="titulo-listas" className="titulo text-subtitulo">
+      <h2 id="titulo-listas" className="titulo text-subtitulo text-realce">
         Tier lists
       </h2>
       {listas.length === 0 ? (
@@ -15,27 +15,15 @@ export function PainelListas({ secao, listas }: { secao: Secao; listas: ResumoLi
           Compare itens entre si, do S ao F. A posição aqui não muda as notas.
         </p>
       ) : (
-        <ListaDeListas listas={listas} className="mt-2" />
+        <ul className="mt-2 divide-y divide-linha">
+          {listas.map((lista) => (
+            <li key={lista.id}>
+              <MiniaturaDaLista lista={lista} />
+            </li>
+          ))}
+        </ul>
       )}
       <NovaLista filtros={FILTROS_DA_SECAO[secao]} className="mt-4 w-full" />
     </aside>
-  );
-}
-
-export function ListaDeListas({
-  listas,
-  className = "",
-}: {
-  listas: ResumoLista[];
-  className?: string;
-}) {
-  return (
-    <ul className={`divide-y divide-linha ${className}`}>
-      {listas.map((lista) => (
-        <li key={lista.id}>
-          <MiniaturaDaLista lista={lista} />
-        </li>
-      ))}
-    </ul>
   );
 }

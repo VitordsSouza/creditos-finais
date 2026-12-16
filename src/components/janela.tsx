@@ -31,7 +31,7 @@ export function Janela({
         e.preventDefault();
         aoFechar();
       }}
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[min(34rem,calc(100vw-2rem))] overflow-y-auto moldura bg-fundo p-4 text-texto sm:p-6"
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[min(34rem,calc(100vw-2rem))] overflow-y-auto cartao border border-linha p-4 text-texto sm:p-6"
     >
       <div className="mb-6 flex items-center justify-between gap-4">
         <h2 className="titulo text-subtitulo">{titulo}</h2>

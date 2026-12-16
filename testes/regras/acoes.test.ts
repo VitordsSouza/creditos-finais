@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import {
   adicionarExemplos,
   criarLista,
+  darNota,
   excluirItem,
   excluirLista,
   removerExemplos,
@@ -106,6 +107,36 @@ test("100% só vale para jogo, mesmo mudando o tipo depois", async () => {
   await novo({ completou100: "on" });
   await salvarItem(1, dados({ tipo: "filme", titulo: "Celeste", completou100: "on" }));
   expect((await buscarItens())[0]).toMatchObject({ tipo: "filme", completou100: false });
+});
+
+test("dar nota muda só a nota, e o exemplo passa a ser da pessoa", async () => {
+  await adicionarExemplos();
+  const antes = await buscarItens();
+  expect(antes).toHaveLength(EXEMPLOS.length);
+  const elden = antes.find((i) => i.nota === null)!;
+
+  expect(await darNota(elden.id, 8.5)).toEqual({});
+  const depois = await buscarItens();
+  expect(depois).toEqual(
+    antes.map((i) =>
+      i.id === elden.id ? { ...i, nota: 8.5, exemplo: false, alteradoEm: expect.any(Date) } : i,
+    ),
+  );
+});
+
+test.each([-1, 10.1, 11, 8.55, NaN, "9" as unknown as number])(
+  "dar nota recusa %j",
+  async (nota) => {
+    await novo();
+    expect(await darNota(1, nota)).toEqual({ erro: "A nota precisa ficar entre 0 e 10." });
+    expect((await buscarItens())[0].nota).toBeNull();
+  },
+);
+
+test("dar nota a um item já excluído avisa", async () => {
+  expect(await darNota(1, 9)).toEqual({
+    erro: "Este item não existe mais. Ele pode ter sido excluído.",
+  });
 });
 
 test("editar muda só aquele item", async () => {

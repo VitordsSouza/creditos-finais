@@ -159,7 +159,7 @@ export function Quadro({
       </BotaoLink>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="titulo text-titulo break-words">{lista.nome}</h1>
+          <h1 className="titulo text-titulo break-words text-realce">{lista.nome}</h1>
           <p className="mt-1 text-suave">{NOME_FILTRO[lista.filtro]}</p>
         </div>
         <Botao
@@ -194,9 +194,9 @@ export function Quadro({
         }}
       >
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-          <div className="moldura grid gap-px bg-linha p-px">
+          <div className="grid gap-1">
             {TIERS.map((t) => (
-              <section key={t} aria-label={`Tier ${t}`} className="flex gap-px">
+              <section key={t} aria-label={`Tier ${t}`} className="flex gap-1">
                 <h2 className="w-14 shrink-0 sm:w-20">
                   <SeloTier tier={t} tamanho="faixa" />
                 </h2>
@@ -208,7 +208,7 @@ export function Quadro({
           {/* Sempre à vista: ao lado no desktop, presa embaixo no celular. */}
           <section
             aria-labelledby="titulo-fila"
-            className="sticky bottom-0 z-10 -mx-4 moldura bg-fundo max-lg:border-x-0 max-lg:border-b-0 sm:-mx-6 lg:top-topo lg:bottom-auto lg:mx-0"
+            className="sticky bottom-0 z-10 -mx-4 cartao border border-linha max-lg:border-x-0 max-lg:border-b-0 sm:-mx-6 lg:top-topo lg:bottom-auto lg:mx-0"
           >
             <div className="p-3 sm:p-4">
               <h2 id="titulo-fila" className="font-semibold">
@@ -296,7 +296,9 @@ function AreaDeCapas({
     <SortableContext id={id} items={itens.map((i) => i.id)} strategy={rectSortingStrategy}>
       <ul
         ref={setNodeRef}
-        className={`flex min-w-0 flex-1 content-start gap-1 rounded-canto bg-superficie p-1 sm:min-h-26 ${
+        className={`flex min-w-0 flex-1 content-start gap-1 rounded-canto p-1 sm:min-h-26 ${
+          id === "fila" ? "bg-fundo" : "bg-superficie"
+        } ${
           id === "fila" && itens.length === 0 ? "min-h-11" : "min-h-23"
         } ${id === "fila" ? "overflow-x-auto lg:flex-wrap lg:overflow-visible" : "flex-wrap"}`}
       >

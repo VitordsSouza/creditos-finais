@@ -137,7 +137,7 @@ export function CampoTitulo({
           id={`${id}-lista`}
           role="listbox"
           aria-label={`Sugestões do ${FONTE[tipo]}`}
-          className="absolute inset-x-0 top-full z-10 mt-1 max-h-80 overflow-y-auto rounded-canto border-2 border-texto bg-fundo"
+          className="absolute inset-x-0 top-full z-10 mt-1 max-h-80 overflow-y-auto cartao border border-suave"
         >
           {achados.map((a, i) => (
             <li
@@ -148,11 +148,11 @@ export function CampoTitulo({
               // Segura o foco no campo, para o toque não fechar a lista antes da escolha.
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => escolher(a)}
-              className="flex cursor-pointer items-center gap-3 p-2 transition-colors aria-selected:bg-superficie sobre:bg-superficie apertado:bg-linha"
+              className="flex cursor-pointer items-center gap-3 p-2 transition-colors aria-selected:bg-elevada sobre:bg-elevada apertado:bg-linha"
             >
               <span aria-hidden className="w-11 shrink-0">
                 <Capa
-                  item={{ titulo: a.titulo, tipo, capaUrl: a.miniatura, nota: null }}
+                  item={{ titulo: a.titulo, tipo, ano: a.ano, capaUrl: a.miniatura, nota: null }}
                   compacta
                 />
               </span>

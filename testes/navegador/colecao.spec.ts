@@ -11,7 +11,7 @@ test.describe("sem chave de busca", () => {
     await page.goto("/jogos");
     await expect(page.getByRole("heading", { name: "Nenhum jogo ainda" })).toBeVisible();
 
-    await page.getByRole("button", { name: "Adicionar jogo" }).click();
+    await page.getByRole("button", { name: "Adicionar", exact: true }).click();
     const janela = page.getByRole("dialog", { name: "Adicionar jogo" });
     await expect(janela.getByRole("radio")).toHaveCount(0);
     await janela.getByRole("combobox", { name: "Título" }).fill("Celeste");
@@ -54,7 +54,7 @@ test("a busca sugere, e escolher pelo teclado preenche ano e capa", async ({ pag
       body: '<svg xmlns="http://www.w3.org/2000/svg"/>',
     }),
   );
-  await page.goto("/");
+  await page.goto("/filmes-e-series");
   await page.getByRole("button", { name: "Adicionar", exact: true }).click();
 
   const titulo = page.getByRole("combobox", { name: "Título" });
@@ -87,7 +87,7 @@ test("Esc fecha só as sugestões e mantém o que foi digitado", async ({ page }
       },
     }),
   );
-  await page.goto("/");
+  await page.goto("/filmes-e-series");
   await page.getByRole("button", { name: "Adicionar", exact: true }).click();
   const titulo = page.getByRole("combobox", { name: "Título" });
   await titulo.fill("duna");
@@ -117,7 +117,7 @@ test("edita a nota e exclui só depois de confirmar", async ({ page }) => {
 });
 
 test("um erro de preenchimento é explicado sem perder o que foi escrito", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/filmes-e-series");
   await page.getByRole("button", { name: "Adicionar", exact: true }).click();
   await page.getByRole("combobox", { name: "Título" }).fill("X");
   await page.getByLabel("Ano").fill("98");
@@ -135,7 +135,7 @@ test("filtra por tipo e ordena, com os sem nota no fim", async ({ page }) => {
   guardar({ tipo: "filme", titulo: "Duna", nota: 8.5 });
   guardar({ tipo: "serie", titulo: "Bastion", nota: 9 });
   guardar({ tipo: "filme", titulo: "Zodíaco", nota: 0 });
-  await page.goto("/");
+  await page.goto("/filmes-e-series");
 
   const titulos = async () =>
     (await capas(page).all()).length &&
@@ -148,14 +148,23 @@ test("filtra por tipo e ordena, com os sem nota no fim", async ({ page }) => {
   await page.getByLabel("Ordenar por").selectOption("Título");
   expect(await titulos()).toEqual(["Ágora", "Bastion", "Duna", "Zodíaco"]);
   await page.getByRole("button", { name: "Filmes 3" }).click();
+  await expect(capas(page)).toHaveCount(3);
   expect(await titulos()).toEqual(["Ágora", "Duna", "Zodíaco"]);
+
+  // O filtro e a ficha aberta ficam no endereço.
+  await capas(page).filter({ hasText: "Duna" }).click();
+  await expect(page).toHaveURL("/filmes-e-series?tipo=filme&item=2");
+  await page.reload();
+  await expect(capas(page)).toHaveCount(3);
+  await expect(page.getByRole("region", { name: "Ficha de Duna" })).toBeVisible();
 });
 
-test("o modo escuro continua depois de recarregar", async ({ page }) => {
+test("começa no escuro, e o modo claro continua depois de recarregar", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Modo escuro" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-modo", "escuro");
+  await page.getByRole("button", { name: "Modo claro" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-modo", "claro");
   await page.reload();
-  await expect(page.locator("html")).toHaveAttribute("data-modo", "escuro");
-  await expect(page.getByRole("button", { name: "Modo claro" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-modo", "claro");
+  await expect(page.getByRole("button", { name: "Modo escuro" })).toBeVisible();
 });

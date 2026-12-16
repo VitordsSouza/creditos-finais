@@ -27,7 +27,7 @@ export function MiniaturaDaLista({
     >
       <span aria-hidden className="grid w-28 shrink-0 gap-px overflow-hidden rounded-canto">
         {TIERS.map((t) => (
-          <span key={t} className="flex h-3.5 bg-superficie">
+          <span key={t} className="flex h-3.5 bg-elevada">
             <span className="w-4 shrink-0" style={{ background: COR_TIER[t] }} />
             <span className="flex items-center gap-px overflow-hidden px-px">
               {lista.porTier[t].map((i) => (

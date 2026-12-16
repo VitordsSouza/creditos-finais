@@ -21,7 +21,7 @@ export default function Sistema() {
             key={modo}
             data-modo={modo}
             aria-label={`Modo ${modo}`}
-            className="moldura min-w-0 bg-fundo p-6 text-texto"
+            className="min-w-0 rounded-cartao border border-linha bg-fundo p-6 text-texto"
           >
             <Vitrine />
           </section>

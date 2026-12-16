@@ -23,9 +23,7 @@ export default function Falha({ error, retry }: { error: unknown; retry: () => v
         </p>
       </div>
       <div className="mt-6 flex flex-wrap gap-3">
-        <Botao variante="principal" onClick={() => retry()}>
-          Tentar de novo
-        </Botao>
+        <Botao onClick={() => retry()}>Tentar de novo</Botao>
         <BotaoLink href="/">Ir para o início</BotaoLink>
       </div>
     </main>

@@ -1,6 +1,7 @@
 import "server-only";
 import { asc, desc, eq } from "drizzle-orm";
 import { connection } from "next/server";
+import { cache } from "react";
 import { passaNoFiltro, type Posicoes, type Tier, type Tipo, type Vinculo } from "@/lib/dominio";
 import { limparCapasDoDia } from "@/lib/capas";
 import { pastaDeCapas } from "./arquivo";
@@ -22,7 +23,8 @@ export function lerColecao(db: Pick<ReturnType<typeof getDb>, "select">): ItemDa
   return todos.map((i) => ({ ...i, vinculos: porItem.get(i.id) ?? [] }));
 }
 
-export async function buscarItens() {
+/** O topo e a página pedem os mesmos itens: a leitura acontece uma vez só por visita. */
+export const buscarItens = cache(async () => {
   await connection();
   const colecao = lerColecao(getDb());
   limparCapasDoDia(
@@ -30,7 +32,7 @@ export async function buscarItens() {
     colecao.flatMap((i) => i.capaUrl ?? []),
   );
   return colecao;
-}
+});
 
 export type ResumoLista = {
   id: number;

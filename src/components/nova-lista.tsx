@@ -4,29 +4,24 @@ import { useState, useTransition } from "react";
 import { criarLista } from "@/app/acoes";
 import { NOME_FILTRO, type Filtro } from "@/lib/dominio";
 import { Aviso } from "./aviso";
-import { Botao } from "./botao";
+import { Botao, type Visual } from "./botao";
 import { Entrada, focarCampo, primeiroErro, Selecao, type ErroDeCampo } from "./campo";
 import { Janela } from "./janela";
 
 /** O botão "Nova tier list" e a janela que ele abre. O primeiro filtro já vem escolhido. */
 export function NovaLista({
   filtros,
-  principal = false,
+  variante,
   className,
-}: {
+}: Visual & {
   filtros: readonly Filtro[];
-  principal?: boolean;
   className?: string;
 }) {
   const [aberta, setAberta] = useState(false);
 
   return (
     <>
-      <Botao
-        variante={principal ? "principal" : "contorno"}
-        onClick={() => setAberta(true)}
-        className={className}
-      >
+      <Botao variante={variante} onClick={() => setAberta(true)} className={className}>
         Nova tier list
       </Botao>
       {aberta && <JanelaNovaLista filtros={filtros} aoFechar={() => setAberta(false)} />}

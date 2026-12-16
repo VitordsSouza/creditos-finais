@@ -36,6 +36,9 @@ for (const modo of ["claro", "escuro"]) {
       ["texto", "fundo"],
       ["suave", "fundo"],
       ["suave", "superficie"],
+      ["suave", "elevada"],
+      ["realce", "fundo"],
+      ["realce", "elevada"],
       ["texto", "linha"],
       ["sobre-secundaria", "secundaria"],
       ["sobre-secundaria", "secundaria-sobre"],
@@ -45,8 +48,10 @@ for (const modo of ["claro", "escuro"]) {
       const valor = await contraste(page, texto, fundo);
       expect(valor, `${texto} sobre ${fundo}`).toBeGreaterThanOrEqual(4.5);
     }
+    // A estrela é um desenho ao lado do número, e desenhos pedem 3.
+    expect(await contraste(page, "estrela", "superficie"), "estrela").toBeGreaterThanOrEqual(3);
     expect(await contraste(page, "linha", "fundo"), "divisórias").toBeGreaterThan(1.6);
-    expect(await contraste(page, "superficie", "fundo"), "mouse em cima").toBeGreaterThan(1.15);
+    expect(await contraste(page, "superficie", "fundo"), "cartões").toBeGreaterThan(1.1);
   });
 }
 
@@ -57,11 +62,11 @@ test("o botão principal responde ao mouse e mostra o foco do teclado", async ({
   await botao.hover();
   await expect.poll(() => estilo(botao, "background-color")).not.toBe(normal);
 
-  await page.getByLabel("Ordenar por").focus();
+  await page.getByRole("button", { name: "Modo claro" }).focus();
   await page.keyboard.press("Tab");
   await expect(botao).toBeFocused();
-  // Preto sobre o papel claro, já no primeiro instante.
-  expect(await estilo(botao, "outline")).toBe("2px solid rgb(0, 0, 0)");
+  // Claro sobre o fundo preto, já no primeiro instante.
+  expect(await estilo(botao, "outline")).toBe("2px solid rgb(233, 233, 233)");
 });
 
 test("cada erro aparece no seu campo, que recebe o foco, e some ao corrigir", async ({ page }) => {

@@ -1,7 +1,7 @@
 import { useId, type ComponentProps } from "react";
 
 const CAIXA =
-  "block min-h-11 w-full rounded-canto border border-suave bg-fundo px-3 text-texto transition-colors placeholder:text-texto/60 disabled:cursor-default disabled:border-dashed disabled:text-suave aria-invalid:border-texto aria-invalid:ring-1 aria-invalid:ring-texto aria-invalid:ring-inset sobre:bg-superficie";
+  "block min-h-11 w-full rounded-canto border border-suave bg-fundo px-3 text-texto transition-colors placeholder:text-texto/60 disabled:cursor-default disabled:border-dashed disabled:text-suave aria-invalid:border-texto aria-invalid:ring-1 aria-invalid:ring-texto aria-invalid:ring-inset sobre:border-texto";
 
 type Comum = {
   rotulo: string;
@@ -39,7 +39,7 @@ function ComRotulo({
 }
 
 /**
- * Campo de uma linha. Com "nota", o número aparece na letra dos títulos e o campo divide uma grade
+ * Campo de uma linha. Com "nota", o número aparece maior e o campo divide uma grade
  * com a régua: o erro desce para a linha de baixo, com a largura toda.
  */
 export function Entrada({
@@ -73,6 +73,28 @@ export function AreaDeTexto({
   );
 }
 
+/** A busca do topo. Precisa de aria-label. */
+export function CampoDeBusca(props: Omit<ComponentProps<"input">, "type" | "className">) {
+  return (
+    <span className="relative block">
+      <svg
+        aria-hidden
+        viewBox="0 0 20 20"
+        className="pointer-events-none absolute top-3 left-3 size-5 fill-none stroke-suave stroke-2"
+      >
+        <circle cx={8.5} cy={8.5} r={6} />
+        <path d="m13 13 5 5" />
+      </svg>
+      <input
+        type="search"
+        autoComplete="off"
+        className="block h-11 w-full rounded-canto border border-transparent bg-superficie pr-3 pl-12 text-entrada text-texto transition-colors placeholder:text-suave sobre:border-suave"
+        {...props}
+      />
+    </span>
+  );
+}
+
 /** Sem "rotulo", precisa de aria-label. */
 export function Selecao({
   rotulo,
@@ -96,7 +118,7 @@ export function Opcao({
   return (
     <label
       data-estado={estado}
-      className="relative flex min-h-11 items-center justify-center rounded-canto border border-suave px-3 font-semibold transition-colors has-checked:border-texto has-checked:bg-texto has-checked:text-fundo has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-texto has-disabled:cursor-default has-disabled:border-dashed has-disabled:text-suave sobre:not-has-checked:not-has-disabled:bg-superficie apertado:not-has-checked:not-has-disabled:bg-linha"
+      className="relative flex min-h-11 items-center justify-center rounded-canto border border-suave px-3 font-semibold transition-colors has-checked:border-texto has-checked:bg-texto has-checked:text-fundo has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-texto has-disabled:cursor-default has-disabled:border-dashed has-disabled:text-suave sobre:not-has-checked:not-has-disabled:bg-elevada apertado:not-has-checked:not-has-disabled:bg-linha"
     >
       <input type="radio" className="sr-only" {...resto} />
       {nome}

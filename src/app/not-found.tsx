@@ -5,7 +5,7 @@ export default function NaoEncontrada() {
     <main className="pagina py-12">
       <h1 className="titulo text-titulo">Esta página não existe</h1>
       <p className="mt-2 text-suave">A tier list pode ter sido excluída.</p>
-      <BotaoLink href="/" variante="principal" className="mt-6">
+      <BotaoLink href="/" className="mt-6">
         Ir para o início
       </BotaoLink>
     </main>

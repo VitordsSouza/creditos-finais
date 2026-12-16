@@ -2,11 +2,12 @@
 
 import { usePathname } from "next/navigation";
 import { Suspense } from "react";
+import { ENDERECO_DA_SECAO } from "@/lib/dominio";
 import { LinkDePagina } from "./botao";
 
 const PAGINAS = [
-  { href: "/", nome: "Filmes e séries" },
-  { href: "/jogos", nome: "Jogos" },
+  { href: ENDERECO_DA_SECAO.filmesESeries, nome: "Filmes e séries" },
+  { href: ENDERECO_DA_SECAO.jogos, nome: "Jogos" },
   { href: "/tier-lists", nome: "Tier lists" },
 ];
 
@@ -28,13 +29,7 @@ function Links({ endereco }: { endereco?: string }) {
     <LinkDePagina
       key={href}
       href={href}
-      atual={
-        endereco === href
-          ? "page"
-          : href !== "/" && endereco?.startsWith(`${href}/`)
-            ? "true"
-            : undefined
-      }
+      atual={endereco === href ? "page" : endereco?.startsWith(`${href}/`) ? "true" : undefined}
     >
       {nome}
     </LinkDePagina>

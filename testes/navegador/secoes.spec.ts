@@ -10,7 +10,7 @@ test("jogos ficam só em Jogos, e o link da página atual aparece marcado", asyn
   guardar({ tipo: "filme", titulo: "Duna", nota: 8.5 });
   guardar({ tipo: "serie", titulo: "Dark", nota: 9 });
   guardar({ titulo: "Celeste", nota: 9.2 });
-  await page.goto("/");
+  await page.goto("/filmes-e-series");
   await expect(page.getByText("2 títulos guardados")).toBeVisible();
   expect(await nomes(page)).toEqual(["Dark", "Duna"]);
   await expect(page.getByRole("button", { name: /^Jogos/ })).toHaveCount(0);
@@ -49,7 +49,7 @@ test("os completados 100% vêm primeiro, e a ordem vale dentro de cada grupo", a
 });
 
 test("em Filmes e séries só dá para escolher entre os dois", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/filmes-e-series");
   await page.getByRole("button", { name: "Séries 0" }).click();
   await page.getByRole("button", { name: "Adicionar", exact: true }).click();
   const janela = page.getByRole("dialog", { name: "Adicionar filme ou série" });
@@ -68,7 +68,7 @@ test("cada página sugere o que entra na lista e mostra só as que servem", asyn
   const listas = page.getByRole("complementary", { name: "Tier lists" }).getByRole("link");
   const abrir = () => page.getByRole("button", { name: "Nova tier list" }).click();
 
-  await page.goto("/");
+  await page.goto("/filmes-e-series");
   await expect(listas).toHaveCount(2);
   await expect(listas.filter({ hasText: "Platinados" })).toHaveCount(0);
   await abrir();
@@ -106,7 +106,7 @@ test("o topo e as páginas cabem em uma janela estreita", async ({ page }) => {
   guardar({ titulo: "Celeste", cem: true });
   for (const width of [375, 700, 1024]) {
     await page.setViewportSize({ width, height: 800 });
-    for (const endereco of ["/", "/jogos", "/tier-lists"]) {
+    for (const endereco of ["/", "/filmes-e-series", "/jogos", "/tier-lists"]) {
       await page.goto(endereco);
       const sobra = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

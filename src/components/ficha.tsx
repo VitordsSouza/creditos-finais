@@ -1,9 +1,9 @@
 import type { ResumoLista } from "@/db/consultas";
 import type { Item } from "@/db/schema";
-import { formatarNota, NOME_TIPO, TIERS } from "@/lib/dominio";
+import { NOME_TIPO, TIERS } from "@/lib/dominio";
 import { Botao, BotaoLink } from "./botao";
 import { Capa } from "./capa";
-import { SeloTier } from "./selo";
+import { Nota, SeloTier } from "./selo";
 
 /** Detalhes do item escolhido. Ao lado no computador; gaveta de baixo no celular. */
 export function Ficha({
@@ -28,7 +28,7 @@ export function Ficha({
   return (
     <section
       aria-label={`Ficha de ${item.titulo}`}
-      className={`moldura bg-fundo max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-20 max-lg:max-h-[70dvh] max-lg:overflow-y-auto max-lg:border-x-0 max-lg:border-b-0 lg:sticky lg:top-topo ${
+      className={`cartao border border-linha max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-20 max-lg:max-h-[70dvh] max-lg:overflow-y-auto max-lg:border-x-0 max-lg:border-b-0 lg:sticky lg:top-topo ${
         aberta ? "" : "max-lg:hidden"
       }`}
     >
@@ -43,12 +43,9 @@ export function Ficha({
               {NOME_TIPO[item.tipo].um}
               {item.ano && ` de ${item.ano}`}
             </p>
-            <p className="mt-3">
-              <span className="sr-only">Nota </span>
-              <span className="titulo text-titulo tabular-nums">
-                {item.nota === null ? "Sem nota" : formatarNota(item.nota)}
-              </span>
-            </p>
+            <div className="mt-3">
+              <Nota nota={item.nota} grande />
+            </div>
             {item.completou100 && <p className="mt-2 font-semibold">Completado 100%</p>}
           </div>
         </div>

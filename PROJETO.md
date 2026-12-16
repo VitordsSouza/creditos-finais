@@ -3,7 +3,7 @@
 Este arquivo conta o que é o projeto, em que pé está, o que vem a seguir e por que cada decisão foi
 tomada. É atualizado no fim de cada etapa. Para instalar e rodar, veja o [README](README.md).
 
-Última atualização: 16/12/2026. Etapas 1 a 4 e 4B concluídas. Etapa atual: **5, Adicionar e editar** (desenho pronto, à espera de aprovação).
+Última atualização: 16/12/2026. Etapas 1 a 4, 4B e 4C concluídas. Etapa atual: **5, Adicionar e editar** (desenho pronto, à espera de aprovação).
 
 ## O que é
 
@@ -27,7 +27,8 @@ pela sua etapa do plano.
 
 | Parte | Situação | O que falta |
 | --- | --- | --- |
-| Páginas Filmes e séries e Jogos | Funcionam | Procurar dentro da coleção, testar com muitos itens |
+| Tela inicial e busca na coleção | Funcionam | Testar com muitos itens e com capas reais |
+| Páginas Filmes e séries e Jogos | Funcionam | Testar com muitos itens |
 | Adicionar e editar | Funciona, e avisa quando o item já existe | Conforto ao dar nota, desfazer exclusão |
 | Busca de filmes e séries (TMDB) | Pronta, só testada com respostas simuladas | Chave e teste real |
 | Busca de jogos (IGDB) | Pronta, só testada com respostas simuladas | Credencial e teste real |
@@ -80,6 +81,7 @@ de exemplo e pode ser refeito à vontade.
 | 3 | Modelo de dados | Estrutura que aguenta Steam, livros e HQs |
 | 4 | Sistema visual | Regras de cor, letra, espaço e componentes |
 | 4B | Seção de jogos | Jogos em página própria, com os 100% em destaque |
+| 4C | Visual moderno | Tela inicial nova e o app inteiro no visual moderno |
 | 5 | Adicionar e editar | Cadastrar um item em segundos |
 | 6 | Coleção | Achar e rever qualquer coisa |
 | 7 | Ficha do item | Tudo sobre um item em um lugar |
@@ -139,6 +141,9 @@ cópia antiga foi restaurada na versão nova; o mesmo item não entra duas vezes
 testados com buscas simuladas, porque as chaves ainda não existem. São 78 testes de regras e 22 no navegador.
 
 ### 4. Sistema visual (concluída em 16/12/2026)
+
+O estilo dos anos 70 descrito aqui foi trocado na [etapa 4C](#4c-visual-moderno-concluída-em-16122026). Continuam valendo os
+espaços, as alturas, os estados e os erros de preenchimento.
 
 A direção já está escolhida: capas geométricas dos anos 70, paleta Preto e areia, capas grandes e letras
 pequenas. Aqui ela virou regra. O arranjo das telas não mudou.
@@ -207,6 +212,41 @@ Pronta quando: nenhum jogo aparece em Filmes e séries, e dá para criar uma tie
 
 Conferido: os dois critérios viraram testes, e as páginas cabem em janelas de 375, 700 e 1024. São 177 testes de regras e 35 no navegador.
 
+### 4C. Visual moderno (concluída em 16/12/2026)
+
+Pedida em 16/12/2026: uma tela no estilo do IMDb, com a mesma paleta. A proposta foi aprovada e passou a valer para o app inteiro,
+antes da etapa 5, para não construir o formulário duas vezes.
+
+**Topo.** Igual em todas as páginas: nome do app, busca na coleção, as três páginas, o modo claro ou escuro e "Adicionar".
+
+- A busca ignora acentos e maiúsculas, anda com as setas e abre a ficha do item.
+- "Adicionar" saiu das páginas e ficou só aqui. Em Jogos abre direto em jogo; em Filmes e séries oferece os dois; no início e nas
+  tier lists, os três.
+
+**Início** (`/`). Página nova. Filmes e séries passou para `/filmes-e-series`.
+
+- Destaque com as 10 maiores notas, uma de cada vez. Ele não anda sozinho.
+- Tier lists como cartões, com as três capas mais bem classificadas.
+- Faixa para dar nota ao que ainda não tem, de 0 a 10. Dá para corrigir na hora, e os décimos ficam na ficha. Some quando não falta nenhuma.
+- Coleção em uma fileira com filtros, com os 20 mais recentes de cada um.
+
+**Endereços.** O filtro e a ficha aberta ficam no endereço da página. Recarregar não perde o lugar.
+
+**Aparência.** O app abre no modo escuro, e o claro continua disponível.
+
+- Letras: só Libre Franklin. 36 no destaque, 24 em títulos, 18 em subtítulos, 16, 14 e 13. Pesos 400, 600 e 700.
+- Cantos: 6 em botões, campos e capas; 10 em cartões; redondo nos filtros.
+- Cores: as quatro da paleta. A areia aparece nos títulos e na estrela do escuro, no nome do app e na faixa de nota. O marrom é a ação principal.
+- Saíram a Caprasimo, o grão de papel, as molduras duplas e as faixas dos anos 70.
+
+**Capas.** A capa real vem primeiro. Os 12 exemplos têm ilustrações próprias, em `public/exemplos/`. Para o resto, uma capa lisa com o
+título e a cor do tipo.
+
+**Ficou de fora.** Imagens largas de verdade no destaque: o TMDB tem, mas guardar o link pede um campo novo no banco. Por enquanto, a
+capa real aparece ampliada e desfocada atrás. Essa parte ainda não foi vista com capas reais, porque faltam as chaves.
+
+Conferido: telas vistas em 1440, 1024 e 390, nos dois modos, com títulos longos e sem ilustração. São 220 testes de regras e 42 no navegador.
+
 ### 5. Adicionar e editar (desenho à espera de aprovação)
 
 Vem antes da coleção porque é por aqui que entram os dados reais, usados para avaliar as outras telas.
@@ -250,7 +290,7 @@ Pronta quando: 20 itens reais foram cadastrados sem precisar corrigir nada à m�
 
 ### 6. Coleção
 
-- Procurar pelo título; combinar filtro e ordem, com a escolha mantida ao voltar.
+- Combinar filtro e ordem, com a ordem mantida ao voltar. A busca pelo título e o filtro no endereço vieram na etapa 4C.
 - Desenho do primeiro uso, com a coleção vazia.
 - Comportamento medido com 500 itens.
 
@@ -296,7 +336,7 @@ Pronta quando: outra pessoa instala, usa e atualiza a própria cópia sem ajuda.
 ### 11. Livros e HQs
 
 - Escolher de onde vêm os dados, com atenção à cobertura em português.
-- Estampa própria para cada tipo, seguindo o sistema visual.
+- Cor de capa própria para cada tipo, seguindo o sistema visual.
 
 Pronta quando: os dois tipos funcionam em todas as telas que já existem.
 
@@ -324,6 +364,8 @@ Pronta quando: os dois tipos funcionam em todas as telas que já existem.
 | 16/12/2026 | Erros sem vermelho: moldura forte e texto junto do campo | A paleta fica com as quatro cores |
 | 16/12/2026 | Medida nova só entra pelo sistema visual | Um teste recusa o que estiver fora, para as telas não se afastarem de novo |
 | 16/12/2026 | Jogos em uma página própria, separados de filmes e séries | Pedido de quem é dono do projeto. As tier lists continuam podendo misturar tudo |
+| 16/12/2026 | Visual moderno, no estilo do IMDb, no lugar dos anos 70 | Pedido de quem é dono do projeto. A paleta é a mesma |
+| 16/12/2026 | O app abre no modo escuro | É o da proposta aprovada. Quem já escolheu um modo continua com ele |
 | 16/12/2026 | Nome: Créditos Finais | O que aparece quando um filme, série ou jogo termina |
 
 ## Decisões em aberto
@@ -339,9 +381,10 @@ Next.js 16, React 19, TypeScript, Tailwind 4, SQLite com Drizzle e dnd-kit para 
 | Onde | O que tem |
 | --- | --- |
 | `src/app/` | Páginas, estilos globais, ações que gravam no banco (`acoes.ts`) e as rotas de busca e de capas (`api/`) |
-| `src/components/` | Telas (coleção, ficha, formulário, quadro) e as peças do sistema visual (`botao`, `campo`, `aviso`, `janela`, `capa`, `selo`) |
+| `src/components/` | Telas (topo, início, coleção, ficha, formulário, quadro) e as peças do sistema visual (`botao`, `campo`, `aviso`, `janela`, `capa`, `selo`) |
 | `src/app/globals.css` | As cores e medidas do sistema visual |
 | `src/lib/` | Regras (`dominio.ts`, `quadro.ts`, `repetidos.ts`), integrações (`tmdb.ts`, `igdb.ts`) e capas (`capas.ts`) |
+| `public/exemplos/` | Ilustrações dos itens de exemplo. O nome do arquivo sai do título (`ilustracoes.ts`) |
 | `src/db/` | Estrutura do banco (`schema.ts`) e leituras (`consultas.ts`) |
 | `drizzle/` | Migrações, aplicadas sozinhas quando o app abre |
 | `data/` | O banco de dados e as capas baixadas (`capas/`). Pessoal, nunca compartilhar |
@@ -389,3 +432,5 @@ Nada aqui está prometido. Entra em uma etapa só se for combinado.
   aparecer; já corrigido.
 - **16/12/2026.** Seção de jogos (4B) concluída: Filmes e séries, Jogos e Tier lists viraram três páginas, com os links no topo.
   O banco não mudou.
+- **16/12/2026.** Visual moderno (4C) concluído: topo com busca e "Adicionar", tela inicial nova e todas as páginas no estilo aprovado. O
+  banco não mudou. Testar com títulos sem ilustração mostrou o selo de 100% por cima do título, já corrigido.

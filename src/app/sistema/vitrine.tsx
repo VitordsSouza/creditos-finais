@@ -2,18 +2,18 @@
 
 import { useState } from "react";
 import { Aviso } from "@/components/aviso";
-import { Botao, BotaoLink, Filtro } from "@/components/botao";
+import { Botao, BotaoLink, BotaoNota, Filtro, Seta } from "@/components/botao";
 import { AreaDeTexto, Entrada, Marcacao, Opcao, Regua, Selecao } from "@/components/campo";
 import { Capa, CapaEscolhivel } from "@/components/capa";
 import { Janela } from "@/components/janela";
 import { MiniaturaDaLista } from "@/components/miniatura-da-lista";
-import { BotaoTier, Selo100, SeloTier } from "@/components/selo";
+import { BotaoTier, Nota, Selo100, SeloTier } from "@/components/selo";
 import type { ResumoLista } from "@/db/consultas";
 import { TIERS, type Tipo } from "@/lib/dominio";
 
 const LETRAS = [
-  ["Faixa, 28", "titulo text-faixa", "Meus jogos"],
-  ["Título, 22", "titulo text-titulo", "Jogos que fiz 100%"],
+  ["Destaque, 36", "titulo text-faixa", "Breaking Bad"],
+  ["Título, 24", "titulo text-titulo", "Jogos que fiz 100%"],
   ["Subtítulo, 18", "titulo text-subtitulo", "Duna: Parte 2"],
   ["Campo, 16", "text-entrada", "O que se escreve no formulário"],
   ["Texto, 14", "text-corpo", "Texto corrido e botões"],
@@ -32,12 +32,13 @@ const ESPACOS = [
 
 const CORES = [
   ["bg-fundo", "Fundo", "Página"],
-  ["bg-superficie", "Superfície", "Mouse em cima"],
+  ["bg-superficie", "Superfície", "Cartões e quadro"],
+  ["bg-elevada", "Elevada", "Mouse em cima"],
   ["bg-linha", "Linha", "Divisórias, apertado"],
   ["bg-suave", "Suave", "Texto de apoio"],
-  ["bg-texto", "Texto", "Texto e molduras"],
+  ["bg-texto", "Texto", "Texto"],
   ["bg-secundaria", "Marrom", "Ação principal e séries"],
-  ["bg-destaque", "Areia", "Faixa e filmes"],
+  ["bg-destaque", "Areia", "Realce e filmes"],
 ];
 
 const ESTADOS = [
@@ -121,8 +122,8 @@ export function Vitrine() {
           <li className="rounded-canto border-2 border-texto p-4">
             <Legenda nome="Forte, 2" uso="Avisos, erros e o que está marcado" />
           </li>
-          <li className="moldura p-4">
-            <Legenda nome="Dupla, 3" uso="Janela, ficha e quadro" />
+          <li className="cartao p-4">
+            <Legenda nome="Cartão, canto 10" uso="Janela, ficha, itens e quadro" />
           </li>
         </ul>
       </Parte>
@@ -152,11 +153,28 @@ export function Vitrine() {
       </Parte>
 
       <Parte nome="Filtros">
-        <div className="flex flex-wrap gap-6">
+        <div className="flex flex-wrap gap-2">
           {ESTADOS.map(([nome, estado], i) => (
             <Filtro key={nome} nome={nome} total={i} ligado={false} data-estado={estado} />
           ))}
           <Filtro nome="Escolhido" total={12} ligado />
+        </div>
+      </Parte>
+
+      <Parte nome="Nota">
+        <div className="flex flex-wrap items-center gap-6">
+          <Nota nota={9.6} grande />
+          <Nota nota={8.5} />
+          <Nota nota={null} />
+        </div>
+        <div data-modo="claro" className="mt-4 grid grid-cols-6 gap-2 bg-destaque p-4 text-texto">
+          {[4, 5, 6, 7, 8, 9].map((v) => (
+            <BotaoNota key={v} valor={v} nota={8} />
+          ))}
+        </div>
+        <div className="relative mt-4 h-16 bg-secundaria">
+          <Seta lado="antes" aria-label="Seta para trás" />
+          <Seta lado="depois" aria-label="Seta para a frente" />
         </div>
       </Parte>
 

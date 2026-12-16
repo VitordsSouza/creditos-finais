@@ -7,6 +7,7 @@ import type { ItemDaColecao } from "@/db/consultas";
 import {
   formatarNota,
   NOME_TIPO,
+  TIPOS,
   TIPOS_DA_SECAO,
   trocouDeTitulo,
   vinculoServe,
@@ -46,15 +47,16 @@ export function FormularioItem({
   aoAbrir,
   aoFechar,
 }: {
-  secao: Secao;
+  /** Só os tipos desta página. Sem ela, todos. */
+  secao?: Secao;
   item: ItemDaColecao | null;
-  /** Os itens da mesma página, para avisar na hora quando um já existe. */
+  /** Para avisar na hora quando um já existe. */
   colecao: ItemDaColecao[];
   tipoInicial: Tipo;
   aoAbrir: (item: ItemDaColecao) => void;
   aoFechar: () => void;
 }) {
-  const tipos = TIPOS_DA_SECAO[secao];
+  const tipos = secao ? TIPOS_DA_SECAO[secao] : TIPOS;
   const [tipo, setTipo] = useState<Tipo>(item?.tipo ?? tipoInicial);
   const [titulo, setTitulo] = useState(item?.titulo ?? "");
   const [ano, setAno] = useState(item?.ano?.toString() ?? "");
@@ -121,7 +123,10 @@ export function FormularioItem({
   }
 
   return (
-    <Janela titulo={item ? "Editar item" : TITULO_AO_ADICIONAR[secao]} aoFechar={aoFechar}>
+    <Janela
+      titulo={item ? "Editar item" : secao ? TITULO_AO_ADICIONAR[secao] : "Adicionar item"}
+      aoFechar={aoFechar}
+    >
       <form
         onSubmit={enviar}
         onChange={(e) => {
@@ -135,7 +140,7 @@ export function FormularioItem({
         ) : (
           <fieldset>
             <legend className="sr-only">Tipo</legend>
-            <div className="grid grid-cols-2 gap-2">
+            <div className={`grid gap-2 ${tipos.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
               {tipos.map((t) => (
                 <Opcao
                   key={t}

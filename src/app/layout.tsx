@@ -1,17 +1,9 @@
 import type { Metadata } from "next";
-import { Caprasimo, Libre_Franklin } from "next/font/google";
+import { Libre_Franklin } from "next/font/google";
 import Image from "next/image";
-import Link from "next/link";
 import { InlineScript } from "@/components/inline-script";
-import { BotaoModo } from "@/components/botao-modo";
-import { Navegacao } from "@/components/navegacao";
+import { Topo } from "@/components/topo";
 import "./globals.css";
-
-const caprasimo = Caprasimo({
-  variable: "--font-caprasimo",
-  subsets: ["latin"],
-  weight: "400",
-});
 
 const franklin = Libre_Franklin({
   variable: "--font-franklin",
@@ -30,25 +22,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="pt-BR"
-      data-modo="claro"
+      data-modo="escuro"
       suppressHydrationWarning
-      className={`${caprasimo.variable} ${franklin.variable} antialiased`}
+      className={`${franklin.variable} antialiased`}
     >
       <head>
         <InlineScript html={aplicarModo} />
       </head>
       <body className="min-h-dvh">
-        <header className="z-20 border-b-3 border-double border-texto bg-fundo sm:sticky sm:top-0">
-          <div className="pagina flex min-h-16 flex-wrap items-center justify-between gap-x-4">
-            <Link href="/" className="titulo text-subtitulo">
-              Créditos Finais
-            </Link>
-            <nav aria-label="Principal" className="flex flex-wrap items-center gap-x-4 sm:gap-x-6">
-              <Navegacao />
-              <BotaoModo />
-            </nav>
-          </div>
-        </header>
+        <Topo />
         {children}
         {/* Crédito exigido pelo TMDB. O logo não pode mudar de cor nem de proporção. */}
         <footer className="pagina flex flex-wrap items-center gap-x-4 py-8 text-detalhe text-suave">

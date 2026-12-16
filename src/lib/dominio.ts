@@ -67,6 +67,20 @@ export const TIPOS_DA_SECAO: Record<Secao, readonly [Tipo, ...Tipo[]]> = {
   jogos: ["jogo"],
 };
 
+export const ENDERECO_DA_SECAO = {
+  filmesESeries: "/filmes-e-series",
+  jogos: "/jogos",
+} as const satisfies Record<Secao, string>;
+
+export function secaoDoTipo(tipo: Tipo): Secao {
+  return SECOES.find((s) => TIPOS_DA_SECAO[s].includes(tipo))!;
+}
+
+/** A página do item, já com a ficha dele aberta. */
+export function enderecoDoItem({ id, tipo }: { id: number; tipo: Tipo }) {
+  return `${ENDERECO_DA_SECAO[secaoDoTipo(tipo)]}?item=${id}` as const;
+}
+
 /** As tier lists que interessam a cada página. O primeiro filtro é o sugerido ao criar uma lista. */
 export const FILTROS_DA_SECAO: Record<Secao, readonly Filtro[]> = {
   filmesESeries: ["filme", "serie", "tudo"],
@@ -93,6 +107,11 @@ export function passaNoFiltro(item: { tipo: Tipo; completou100: boolean }, filtr
   if (filtro === "tudo") return true;
   if (filtro === "jogo100") return item.tipo === "jogo" && item.completou100;
   return item.tipo === filtro;
+}
+
+/** Uma nota de 0 a 10, com até uma casa. */
+export function notaValida(nota: number) {
+  return nota >= 0 && nota <= 10 && Math.round(nota * 10) / 10 === nota;
 }
 
 export function formatarNota(nota: number | null) {

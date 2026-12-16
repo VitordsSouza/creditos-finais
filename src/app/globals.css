@@ -13,29 +13,35 @@
   --secundaria-sobre: color-mix(in oklab, var(--escura) 18%, var(--secundaria));
   --secundaria-apertada: color-mix(in oklab, var(--escura) 30%, var(--secundaria));
 
-  /* A cor clara da paleta com um tom de papel envelhecido. Suba ou desça os 10% para mudar o efeito. */
+  /* O fundo do modo claro: a cor clara da paleta, um pouco mais quente. */
   --papel: color-mix(in oklab, var(--clara), #dca45c 10%);
 }
 
-/* O modo vale para qualquer elemento, não só para a página: /sistema mostra os dois lado a lado. */
+/* O modo vale para qualquer elemento: o destaque é sempre escuro, e a faixa de nota, sempre clara. */
 :root,
 [data-modo="claro"] {
   --fundo: var(--papel);
   --texto: var(--escura);
   --superficie: color-mix(in oklab, var(--texto) 6%, var(--fundo));
-  --linha: color-mix(in oklab, var(--texto) 18%, var(--fundo));
+  --elevada: color-mix(in oklab, var(--texto) 12%, var(--fundo));
+  --linha: color-mix(in oklab, var(--texto) 20%, var(--fundo));
   --suave: color-mix(in oklab, var(--texto) 70%, var(--fundo));
-  --grao: 0.11;
+  --realce: var(--texto);
+  --estrela: var(--secundaria);
   color-scheme: light;
 }
 
 [data-modo="escuro"] {
   --fundo: var(--escura);
-  --texto: var(--papel);
-  --superficie: color-mix(in oklab, var(--texto) 28%, var(--fundo));
-  --linha: color-mix(in oklab, var(--texto) 42%, var(--fundo));
-  --suave: color-mix(in oklab, var(--texto) 70%, var(--fundo));
-  --grao: 0.05;
+  --texto: var(--clara);
+  /* Os cinzas levam um pouco da areia, para não ficarem frios sobre o preto. */
+  --cinza: color-mix(in oklab, var(--clara), var(--destaque) 30%);
+  --superficie: color-mix(in oklab, var(--cinza) 23%, var(--fundo));
+  --elevada: color-mix(in oklab, var(--cinza) 30%, var(--fundo));
+  --linha: color-mix(in oklab, var(--cinza) 37%, var(--fundo));
+  --suave: color-mix(in oklab, var(--cinza) 75%, var(--fundo));
+  --realce: var(--destaque);
+  --estrela: var(--destaque);
   color-scheme: dark;
 }
 
@@ -45,9 +51,9 @@
  */
 @theme {
   --text-*: initial;
-  --text-faixa: 1.75rem;
-  --text-faixa--line-height: 1.2;
-  --text-titulo: 1.375rem;
+  --text-faixa: 2.25rem;
+  --text-faixa--line-height: 1.1;
+  --text-titulo: 1.5rem;
   --text-titulo--line-height: 1.2;
   --text-subtitulo: 1.125rem;
   --text-subtitulo--line-height: 1.2;
@@ -63,12 +69,14 @@
   --font-weight-semibold: 600;
 
   --radius-*: initial;
-  --radius-canto: 2px;
+  --radius-canto: 6px;
+  --radius-cartao: 10px;
+  --radius-pleno: 999px;
 
   --default-transition-duration: 150ms;
 
   /* Onde começa a área livre abaixo do cabeçalho fixo, e quanto a ficha ocupa em tela estreita. */
-  --spacing-topo: calc(4rem + 3px + 1rem);
+  --spacing-topo: calc(4rem + 1px + 1rem);
   --spacing-gaveta: 22rem;
 }
 
@@ -84,6 +92,9 @@
   --color-fundo: var(--fundo);
   --color-texto: var(--texto);
   --color-superficie: var(--superficie);
+  --color-elevada: var(--elevada);
+  --color-realce: var(--realce);
+  --color-estrela: var(--estrela);
   --color-linha: var(--linha);
   --color-suave: var(--suave);
   --font-sans: var(--font-franklin), system-ui, sans-serif;
@@ -100,17 +111,6 @@
     font-family: var(--font-sans);
     font-size: var(--text-corpo);
     line-height: var(--text-corpo--line-height);
-  }
-
-  /* Grão de papel impresso sobre a página toda. */
-  body::after {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: 30;
-    pointer-events: none;
-    opacity: var(--grao);
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .4 0 0 0 0 .3 0 0 0 2.4 -.9'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23g)'/%3E%3C/svg%3E");
   }
 
   button,
@@ -142,25 +142,42 @@
 }
 
 @utility titulo {
-  font-family: var(--font-caprasimo), Georgia, serif;
-  font-weight: 400;
+  font-weight: 700;
+  letter-spacing: -0.018em;
 }
 
-/* Vinco de lombada na borda esquerda das capas. */
-@utility lombada {
+/* Escurece a parte de baixo de uma imagem, para o texto por cima ficar legível. */
+@utility sombreada {
   &::after {
     content: "";
     position: absolute;
-    inset: 0;
+    /* Passa 1 pixel da borda, para a imagem não aparecer nos cantos arredondados. */
+    inset: 30% -1px -1px;
     pointer-events: none;
     background: linear-gradient(
-      90deg,
-      rgb(0 0 0 / 0.22),
-      transparent 3%,
-      rgb(255 255 255 / 0.22) 5%,
-      rgb(0 0 0 / 0.1) 6%,
-      transparent 9%
+      transparent,
+      color-mix(in oklab, var(--escura) 82%, transparent) 62%,
+      color-mix(in oklab, var(--escura) 90%, transparent)
     );
+  }
+}
+
+/* Uma fileira que desliza de lado. As setas ficam no componente Trilho. */
+@utility trilho {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  & > * {
+    flex: none;
+    scroll-snap-align: start;
+  }
+}
+
+/* Fica sobre imagens: o contorno do foco vai para dentro, onde o fundo é sempre escuro. */
+@utility sobre-imagem {
+  &:focus-visible {
+    outline-offset: -5px;
   }
 }
 
@@ -174,18 +191,17 @@
   }
 }
 
-/* Moldura dupla: janela, ficha e quadro. */
-@utility moldura {
-  border: 3px double var(--texto);
-  border-radius: var(--radius-canto);
+/* Ficha, janela, cartões e quadro. */
+@utility cartao {
+  border-radius: var(--radius-cartao);
+  background: var(--superficie);
 }
 
 /* Moldura forte em volta do que foi escolhido, sem mudar o tamanho de nada. */
 @utility marcada {
-  border-radius: var(--radius-canto);
   box-shadow:
     0 0 0 2px var(--fundo),
-    0 0 0 4px var(--texto);
+    0 0 0 4px var(--realce);
 }
 
 @media (prefers-reduced-motion: reduce) {

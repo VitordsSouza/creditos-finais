@@ -19,7 +19,7 @@ type Candidato = {
 };
 
 /** Iguala "Pokémon: Red" e "pokemon red". Um título só de símbolos continua como está. */
-function simplificar(titulo: string) {
+export function simplificar(titulo: string) {
   const letras = titulo
     .normalize("NFD")
     .toLowerCase()

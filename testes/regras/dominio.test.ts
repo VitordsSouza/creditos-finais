@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import {
   FILTROS,
+  enderecoDoItem,
   FILTROS_DA_SECAO,
   formatarNota,
   passaNoFiltro,
@@ -52,6 +53,14 @@ test("corrigir o título não é trocar de obra; apagar ou escrever por cima é"
 
 test("cada tipo mora em uma página só, e nenhum fica de fora", () => {
   expect(SECOES.flatMap((s) => TIPOS_DA_SECAO[s]).sort()).toEqual([...TIPOS].sort());
+});
+
+test("o endereço de um item é a página do seu tipo, com a ficha aberta", () => {
+  expect(TIPOS.map((tipo) => enderecoDoItem({ id: 7, tipo }))).toEqual([
+    "/filmes-e-series?item=7",
+    "/filmes-e-series?item=7",
+    "/jogos?item=7",
+  ]);
 });
 
 test("cada página mostra as listas que podem receber os seus itens, e só elas", () => {

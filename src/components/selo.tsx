@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { COR_TIER, type Tier } from "@/lib/dominio";
+import { COR_TIER, formatarNota, type Tier } from "@/lib/dominio";
 
 const LETRA = "titulo grid place-items-center rounded-canto text-escura";
 
@@ -35,38 +35,30 @@ export function BotaoTier({
   );
 }
 
-/** Selo de jogo completado, no estilo dos adesivos de prateleira. */
+/** Selo de jogo completado. A Capa o põe no canto de baixo, longe do título. */
 export function Selo100() {
-  const pontas = Array.from({ length: 32 }, (_, i) => {
-    const raio = i % 2 ? 41 : 48;
-    const angulo = (i * Math.PI) / 16;
-    return `${(50 + raio * Math.cos(angulo)).toFixed(1)},${(50 + raio * Math.sin(angulo)).toFixed(1)}`;
-  }).join(" ");
-
   return (
-    <svg
-      viewBox="0 0 100 100"
-      role="img"
-      aria-label="Completado 100%"
-      className="size-13 -rotate-12"
+    <span className="titulo rounded-canto bg-destaque px-2 py-1 text-detalhe text-sobre-destaque">
+      <span className="sr-only">Completado </span>100%
+    </span>
+  );
+}
+
+/** A nota com a estrela. Sem nota, diz isso em palavras. */
+export function Nota({ nota, grande = false }: { nota: number | null; grande?: boolean }) {
+  if (nota === null) return <span className="block text-suave">Sem nota</span>;
+  return (
+    <span
+      className={`titulo flex items-center tabular-nums ${grande ? "gap-2 text-titulo" : "gap-1 text-entrada"}`}
     >
-      <polygon
-        points={pontas}
-        fill="var(--secundaria)"
-        stroke="var(--fundo)"
-        strokeWidth={4}
-        strokeLinejoin="round"
-      />
-      <text
-        x={50}
-        y={59}
-        textAnchor="middle"
-        fontSize={27}
-        fill="var(--sobre-secundaria)"
-        className="titulo"
-      >
-        100%
-      </text>
-    </svg>
+      <svg aria-hidden viewBox="0 0 20 20" className="size-[1em] shrink-0 fill-estrela">
+        <path d="m10 1 2.7 5.9 6.3.7-4.7 4.3 1.3 6.3L10 15l-5.6 3.2 1.3-6.3L1 7.6l6.3-.7z" />
+      </svg>
+      <span>
+        <span className="sr-only">Nota </span>
+        {formatarNota(nota)}
+        {grande && <span className="ml-1 text-corpo font-normal text-suave"> de 10</span>}
+      </span>
+    </span>
   );
 }

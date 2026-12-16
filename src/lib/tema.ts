@@ -14,8 +14,8 @@ function assinar(ouvinte: () => void) {
 export function useModo() {
   const modo = useSyncExternalStore(
     assinar,
-    () => document.documentElement.dataset.modo ?? "claro",
-    () => "claro",
+    () => document.documentElement.dataset.modo ?? "escuro",
+    () => "escuro",
   );
 
   function alternar() {
