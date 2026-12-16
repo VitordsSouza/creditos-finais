@@ -3,7 +3,7 @@
 Este arquivo conta o que é o projeto, em que pé está, o que vem a seguir e por que cada decisão foi
 tomada. É atualizado no fim de cada etapa. Para instalar e rodar, veja o [README](README.md).
 
-Última atualização: 16/12/2026. Etapa atual: **3, Modelo de dados** (desenho pronto, à espera de aprovação). As etapas 1 e 2 estão concluídas.
+Última atualização: 16/12/2026. Etapa atual: **4, Sistema visual** (ainda não começou). As etapas 1 a 3 estão concluídas.
 
 ## O que é
 
@@ -28,7 +28,7 @@ pela sua etapa do plano.
 | Parte | Situação | O que falta |
 | --- | --- | --- |
 | Coleção (página principal) | Funciona | Procurar dentro da coleção, testar com muitos itens |
-| Adicionar e editar | Funciona | Aviso de item repetido |
+| Adicionar e editar | Funciona, e avisa quando o item já existe | Conforto ao dar nota, desfazer exclusão |
 | Busca de filmes e séries (TMDB) | Pronta, só testada com respostas simuladas | Chave e teste real |
 | Busca de jogos (IGDB) | Pronta, só testada com respostas simuladas | Credencial e teste real |
 | Ficha do item | Funciona | Revisão de conteúdo e desenho |
@@ -38,14 +38,15 @@ pela sua etapa do plano.
 
 Pontos fracos conhecidos da base:
 
-- **O item não guarda de onde veio.** O código do TMDB ou do IGDB é descartado ao salvar. Sem ele não dá
-  para evitar repetidos com segurança nem ligar um jogo à Steam.
+- **Itens preenchidos à mão não têm vínculo.** Para eles, só o título indica a repetição. Um mesmo filme com
+  título em português e em inglês passa sem aviso.
 - **A cópia de segurança é manual** e fica no mesmo computador. Se o disco falhar, as duas se perdem.
 - **Falha ao criar uma tier list perde o nome digitado.** Se o app estiver fechado na hora, a tela de erro
   toma o lugar do formulário. O cadastro de itens não tem esse problema.
 - **Alerta conhecido nas ferramentas.** O `npm audit` acusa 4 avisos moderados no `drizzle-kit`, usado só para
   criar migrações. O app em si não tem nenhum.
-- **As capas ficam nos sites de origem.** Sem internet, ou se o endereço mudar, a imagem não aparece.
+- **As capas só são renovadas ou apagadas com o app em uso.** Se ele ficar meses fechado, as vencidas continuam
+  no disco até a próxima abertura, quando são apagadas.
 
 ## Como trabalhamos
 
@@ -94,13 +95,13 @@ Definiu quem usa, onde usa, o que entra na primeira versão e o nome. O resultad
 ### 2. Base técnica (concluída em 16/12/2026)
 
 - Histórico no git, só neste computador.
-- `npm run conferir` roda tudo: tipos, lint, formatação, 41 testes de regras e 15 no navegador.
+- `npm run conferir` roda tudo: tipos, lint, formatação, testes de regras e testes no navegador.
 - `npm run copia` e `npm run restaurar`, testados com o app aberto e com o banco apagado.
 - O servidor só aceita conexões deste computador.
 - Instalação testada em uma pasta limpa, só com o README. Ela falhava sem o Visual Studio; corrigido.
 - Tela de erro com caminho de volta e ícone próprio.
 
-### 3. Modelo de dados (desenho à espera de aprovação)
+### 3. Modelo de dados (concluída em 16/12/2026)
 
 **O que muda no banco.** Uma tabela e dois campos. Nada do que existe é apagado ou renomeado.
 
@@ -122,15 +123,19 @@ Definiu quem usa, onde usa, o que entra na primeira versão e o nome. O resultad
   e apaga aos 6 a que não conseguiu renovar; no lugar aparece a estampa até haver internet.
 - Por isso as capas não entram na cópia de segurança. Depois de restaurar, elas são baixadas de novo.
 - Medido: 70 KB por capa em média, ou uns 35 MB para 500 itens.
-- Só entram imagens de até 5 MB. Se o download falhar, o item é salvo do mesmo jeito.
+- Só entram imagens de até 5 MB (JPEG, PNG, WebP, AVIF ou GIF). O item é salvo sem esperar a capa.
+- A capa é baixada na primeira vez em que aparece. Se não der, a tela tenta o link original e, por fim, mostra
+  a estampa.
 
-**Proteção.** Antes de mudar a estrutura de um banco com dados, o app faz uma cópia de segurança sozinho.
+**Proteção.** Antes de mudar a estrutura de um banco com dados, o app faz uma cópia de segurança sozinho, em
+`backups/antes-de-atualizar-….db`.
 
 **Fica de fora.** A situação "quero ver" e os campos próprios de livros e HQs. Os dois podem entrar depois com
 um campo novo, sem refazer nada.
 
-Pronta quando: a migração roda em um banco vazio e em um com dados, uma cópia antiga pode ser restaurada na
-versão nova, e o mesmo item não entra duas vezes sem aviso.
+Conferido: a atualização rodou em um banco vazio, em um com dados e na coleção real, que ficou idêntica; uma
+cópia antiga foi restaurada na versão nova; o mesmo item não entra duas vezes sem aviso. Os vínculos foram
+testados com buscas simuladas, porque as chaves ainda não existem. São 78 testes de regras e 22 no navegador.
 
 ### 4. Sistema visual
 
@@ -148,7 +153,7 @@ Pronta quando: as telas atuais usam só o que está nessa página, sem medida so
 Vem antes da coleção porque é por aqui que entram os dados reais, usados para avaliar as outras telas.
 
 - Busca testada com TMDB e IGDB de verdade, incluindo título incompleto e título em português.
-- Aviso de item repetido.
+- Aviso de item repetido (feito na etapa 3) conferido com buscas de verdade.
 - Dar nota com conforto, por mouse e por teclado.
 - Desfazer uma exclusão.
 
@@ -223,15 +228,15 @@ Pronta quando: os dois tipos funcionam em todas as telas que já existem.
 | 16/12/2026 | Primeira versão com filmes, séries, jogos e Steam (etapas 1 a 10) | Livros e HQs entram depois da entrega |
 | 16/12/2026 | Testes sempre em um banco separado e sem as chaves | Nunca tocam na coleção nem gastam a cota de ninguém |
 | 16/12/2026 | Scripts de instalação das dependências desligados (`.npmrc`) | Sem isso a instalação exigia o Visual Studio |
+| 16/12/2026 | Sem a situação "quero ver" na primeira versão | O app é para o que já terminou. Pode entrar depois com um campo novo |
+| 16/12/2026 | Rever ou rejogar não cria outro registro | Um item, uma nota, que pode mudar |
+| 16/12/2026 | Capas guardadas fora do banco e das cópias, por até 6 meses | É o limite dos termos do TMDB. A mesma regra vale para o IGDB |
+| 16/12/2026 | Ao editar, título igual ao de outro item não gera aviso | A pessoa já decidiu ao adicionar; repetir a pergunta atrapalharia |
 | 16/12/2026 | Nome: Créditos Finais | O que aparece quando um filme, série ou jogo termina |
 
 ## Decisões em aberto
 
-| Pergunta | Etapa | Sugestão |
-| --- | --- | --- |
-| Guardar também o que ainda quer ver ou jogar? | 3 | Não na primeira versão, mas deixar espaço nos dados |
-| Rever ou rejogar cria outro registro? | 3 | Não: um item, uma nota, que pode mudar |
-| Guardar as capas no computador? | 3 | Sim, renovando antes de 6 meses, como pedem os termos do TMDB |
+Nenhuma no momento. As da etapa 4 entram aqui quando o desenho dela começar.
 
 ## Mapa do código
 
@@ -239,12 +244,12 @@ Next.js 16, React 19, TypeScript, Tailwind 4, SQLite com Drizzle e dnd-kit para 
 
 | Onde | O que tem |
 | --- | --- |
-| `src/app/` | Páginas, estilos globais, ações que gravam no banco (`acoes.ts`) e a rota de busca (`api/buscar`) |
+| `src/app/` | Páginas, estilos globais, ações que gravam no banco (`acoes.ts`) e as rotas de busca e de capas (`api/`) |
 | `src/components/` | Telas e peças: coleção, ficha, formulário, quadro da tier list, capa |
-| `src/lib/` | Regras do domínio (`dominio.ts`, `quadro.ts`) e integrações (`tmdb.ts`, `igdb.ts`) |
+| `src/lib/` | Regras (`dominio.ts`, `quadro.ts`, `repetidos.ts`), integrações (`tmdb.ts`, `igdb.ts`) e capas (`capas.ts`) |
 | `src/db/` | Estrutura do banco (`schema.ts`) e leituras (`consultas.ts`) |
 | `drizzle/` | Migrações, aplicadas sozinhas quando o app abre |
-| `data/` | O banco de dados. Pessoal, nunca compartilhar |
+| `data/` | O banco de dados e as capas baixadas (`capas/`). Pessoal, nunca compartilhar |
 | `backups/` | Cópias de segurança do banco. Pessoais também |
 | `scripts/` | Cópia e restauração do banco |
 | `testes/` | `regras/`, rápidos e sem navegador, e `navegador/`, com o app de verdade |
@@ -281,3 +286,6 @@ Nada aqui está prometido. Entra em uma etapa só se for combinado.
   versão e nome Créditos Finais, já aplicado no app.
 - **16/12/2026.** Etapa 2 concluída: git, testes, cópia de segurança, acesso só local, tela de erro e ícone. O
   teste de instalação do zero encontrou e corrigiu uma falha que impediria outra pessoa de rodar o projeto.
+- **16/12/2026.** Etapa 3 concluída: origem e datas dos itens, aviso de repetido, capas guardadas no computador e
+  cópia automática antes de atualizar o banco. Os testes acharam um erro antigo, já corrigido: uma capa que
+  falhava cedo demais deixava uma imagem quebrada no lugar da estampa.

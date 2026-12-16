@@ -51,6 +51,11 @@ npm run restaurar ultima  # volta para a última cópia
 A cópia pode ser feita com o app aberto. Antes de restaurar, a coleção atual também é copiada, então dá para
 voltar atrás. As cópias ficam no mesmo computador: leve uma para outro lugar de vez em quando.
 
+Quando uma versão nova muda a estrutura do banco, o app guarda uma cópia sozinho antes, em
+`backups/antes-de-atualizar-….db`.
+
+As capas ficam em `data/capas/` e não entram nas cópias: o app baixa de novo quando precisa.
+
 ## Desenvolver
 
 `npm run dev` abre o app atualizando a cada mudança no código. Antes de registrar uma mudança:
@@ -63,11 +68,14 @@ Confere tipos, lint, formatação, regras e os caminhos principais no navegador,
 Na primeira vez, baixe o navegador usado nos testes (uns 130 MB): `npx playwright install --only-shell chromium`.
 
 Mudou `src/db/schema.ts`? Rode `npm run db:generate`. A migração é aplicada quando o app reinicia.
+Leia o SQL gerado antes: um campo obrigatório novo precisa de um valor padrão escrito à mão, como em
+`drizzle/0001_vinculos_e_datas.sql`.
 
 ## Onde mexer
 
 - Cores: as 4 primeiras variáveis de `src/app/globals.css`
 - Tiers, tipos e filtros: `src/lib/dominio.ts`
 - Regras das posições nas tier lists: `src/lib/quadro.ts`
+- Regras de item repetido: `src/lib/repetidos.ts`
 - Busca automática: `src/lib/tmdb.ts` e `src/lib/igdb.ts`
 - Testes: `testes/regras` e `testes/navegador`
