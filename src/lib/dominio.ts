@@ -25,6 +25,14 @@ export function vinculoServe(tipo: Tipo, { fonte, codigo }: { fonte: string; cod
   return fonte === FONTE_DA_BUSCA[tipo] && FORMATO_DO_CODIGO[tipo].test(codigo);
 }
 
+/**
+ * Corrigir o título mantém o vínculo. Apagar tudo, ou escrever outro por cima, quer dizer que a
+ * pessoa está falando de outra obra.
+ */
+export function trocouDeTitulo(antes: string, depois: string) {
+  return depois.length <= 1 || (antes[0] !== depois[0] && antes.at(-1) !== depois.at(-1));
+}
+
 export const TIERS = ["S", "A", "B", "C", "D", "E", "F"] as const;
 export type Tier = (typeof TIERS)[number];
 

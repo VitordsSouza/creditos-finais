@@ -36,10 +36,10 @@ test("a busca sugere, e escolher pelo teclado preenche ano e capa", async ({ pag
     return rota.fulfill({
       json: {
         resultados: [
-          { ...achado, id: 1, titulo: "Duna", ano: 2021 },
+          { ...achado, vinculo: { fonte: "tmdb", codigo: "movie/1" }, titulo: "Duna", ano: 2021 },
           {
             ...achado,
-            id: 2,
+            vinculo: { fonte: "tmdb", codigo: "movie/2" },
             titulo: "Duna: Parte 2",
             ano: 2024,
             capaUrl: "https://capa.test/2.jpg",
@@ -75,7 +75,14 @@ test("Esc fecha só as sugestões e mantém o que foi digitado", async ({ page }
     rota.fulfill({
       json: {
         resultados: [
-          { id: 1, titulo: "Duna", original: null, ano: 2021, capaUrl: null, miniatura: null },
+          {
+            vinculo: { fonte: "tmdb", codigo: "movie/1" },
+            titulo: "Duna",
+            original: null,
+            ano: 2021,
+            capaUrl: null,
+            miniatura: null,
+          },
         ],
       },
     }),

@@ -1,19 +1,37 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
+import { flushSync } from "react-dom";
 import { excluirItem, salvarItem } from "@/app/acoes";
-import type { Item } from "@/db/schema";
-import { NOME_TIPO, TIPOS, type Tipo } from "@/lib/dominio";
+import type { ItemDaColecao } from "@/db/consultas";
+import {
+  formatarNota,
+  NOME_TIPO,
+  TIPOS,
+  trocouDeTitulo,
+  vinculoServe,
+  type Tipo,
+  type Vinculo,
+} from "@/lib/dominio";
+import { acharRepetido } from "@/lib/repetidos";
 import { CampoTitulo } from "./campo-titulo";
+import { Capa } from "./capa";
 import { Janela } from "./janela";
+
+const ARTIGO: Record<Tipo, string> = { filme: "um filme", serie: "uma série", jogo: "um jogo" };
 
 export function FormularioItem({
   item,
+  colecao,
   tipoInicial,
+  aoAbrir,
   aoFechar,
 }: {
-  item: Item | null;
+  item: ItemDaColecao | null;
+  /** Para avisar na hora quando o item já existe. */
+  colecao: ItemDaColecao[];
   tipoInicial: Tipo;
+  aoAbrir: (item: ItemDaColecao) => void;
   aoFechar: () => void;
 }) {
   const [tipo, setTipo] = useState<Tipo>(item?.tipo ?? tipoInicial);
@@ -21,16 +39,39 @@ export function FormularioItem({
   const [ano, setAno] = useState(item?.ano?.toString() ?? "");
   const [capaUrl, setCapaUrl] = useState(item?.capaUrl ?? "");
   const [nota, setNota] = useState(item?.nota?.toString() ?? "");
+  const [ligado, setLigado] = useState<Vinculo | null>(
+    item?.vinculos.find((v) => vinculoServe(item.tipo, v)) ?? null,
+  );
+  // Só o título igual é dúvida: espera a pessoa terminar de escrever para perguntar.
+  const [conferir, setConferir] = useState(false);
+  const caixaDoAviso = useRef<HTMLDivElement>(null);
   const [erro, setErro] = useState<string>();
   const [confirmando, setConfirmando] = useState(false);
   const [salvando, iniciar] = useTransition();
 
+  // Trocar de Filme para Série suspende o vínculo; voltar para Filme o recupera.
+  const vinculo = ligado && vinculoServe(tipo, ligado) ? ligado : null;
+  const repetido = acharRepetido(
+    { id: item?.id ?? null, tipo, titulo, ano: Number(ano) || null, vinculo },
+    colecao,
+  );
+  const aviso = repetido && (repetido.certeza || conferir) ? repetido : null;
+
   function enviar(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (repetido && !aviso) {
+      // O botão usado agora sai da tela: o foco segue para o aviso, que também rola até aparecer.
+      flushSync(() => setConferir(true));
+      caixaDoAviso.current?.focus();
+      return;
+    }
+    if (repetido?.certeza) return;
     const dados = new FormData(e.currentTarget);
+    // O aviso já está na tela, então enviar de novo é dizer "mesmo assim".
+    const mesmoAssim = aviso !== null;
     iniciar(async () => {
       try {
-        const { erro } = await salvarItem(item?.id ?? null, dados);
+        const { erro } = await salvarItem(item?.id ?? null, dados, { mesmoAssim });
         if (erro) setErro(erro);
         else aoFechar();
       } catch {
@@ -67,7 +108,10 @@ export function FormularioItem({
                   name="tipo"
                   value={t}
                   checked={tipo === t}
-                  onChange={() => setTipo(t)}
+                  onChange={() => {
+                    setTipo(t);
+                    setConferir(false);
+                  }}
                   className="sr-only"
                 />
                 {NOME_TIPO[t].um}
@@ -80,11 +124,17 @@ export function FormularioItem({
           <CampoTitulo
             tipo={tipo}
             valor={titulo}
-            aoMudar={setTitulo}
+            aoMudar={(novo) => {
+              if (trocouDeTitulo(titulo, novo)) setLigado(null);
+              setTitulo(novo);
+              setConferir(false);
+            }}
             aoEscolher={(achado) => {
               setTitulo(achado.titulo);
               setAno(achado.ano?.toString() ?? "");
               setCapaUrl(achado.capaUrl ?? "");
+              setLigado(achado.vinculo);
+              setConferir(true);
             }}
           />
           <label className="grid gap-1.5 font-semibold">
@@ -100,6 +150,52 @@ export function FormularioItem({
             />
           </label>
         </div>
+
+        {vinculo && (
+          <>
+            <input type="hidden" name="fonte" value={vinculo.fonte} />
+            <input type="hidden" name="codigo" value={vinculo.codigo} />
+          </>
+        )}
+
+        {aviso && (
+          <div
+            ref={caixaDoAviso}
+            tabIndex={-1}
+            role="alert"
+            className="flex gap-3 rounded-[2px] border-2 border-texto p-3"
+          >
+            <div className="w-13 shrink-0">
+              <Capa item={aviso.item} compacta />
+            </div>
+            <div className="min-w-0">
+              <p className="font-semibold break-words">
+                {aviso.certeza
+                  ? `${aviso.item.titulo} já está na sua coleção`
+                  : `Você já tem ${ARTIGO[aviso.item.tipo]} com o título ${aviso.item.titulo}`}
+              </p>
+              <p className="text-sm text-suave">
+                {NOME_TIPO[aviso.item.tipo].um}
+                {aviso.item.ano && ` de ${aviso.item.ano}`},{" "}
+                {aviso.item.nota === null ? "sem nota" : `nota ${formatarNota(aviso.item.nota)}`}
+              </p>
+              <div className="mt-2.5 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => aoAbrir(aviso.item)}
+                  className="botao bg-secundaria text-sobre-secundaria"
+                >
+                  Abrir o que já tenho
+                </button>
+                {!aviso.certeza && (
+                  <button type="submit" disabled={salvando} className="botao border border-suave">
+                    Adicionar mesmo assim
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
 
         <div className="grid grid-cols-[6rem_1fr] items-end gap-4">
           <label className="grid gap-1.5 font-semibold">
@@ -179,13 +275,16 @@ export function FormularioItem({
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <button
-            type="submit"
-            disabled={salvando}
-            className="botao bg-secundaria text-sobre-secundaria"
-          >
-            {item ? "Salvar" : "Adicionar"}
-          </button>
+          {/* Com o aviso na tela, a escolha é feita nele. */}
+          {!aviso && (
+            <button
+              type="submit"
+              disabled={salvando}
+              className="botao bg-secundaria text-sobre-secundaria"
+            >
+              {item ? "Salvar" : "Adicionar"}
+            </button>
+          )}
           {item && (
             <button
               type="button"

@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { adicionarExemplos, removerExemplos } from "@/app/acoes";
-import type { ResumoLista } from "@/db/consultas";
+import type { ItemDaColecao, ResumoLista } from "@/db/consultas";
 import type { Item } from "@/db/schema";
 import { formatarNota, NOME_TIPO, TIPOS, type Tipo } from "@/lib/dominio";
 import { Capa, Selo100 } from "./capa";
@@ -22,14 +22,14 @@ export function Colecao({
   listas,
   painel,
 }: {
-  itens: Item[];
+  itens: ItemDaColecao[];
   listas: ResumoLista[];
   painel: React.ReactNode;
 }) {
   const [filtro, setFiltro] = useState<Tipo | "tudo">("tudo");
   const [ordem, setOrdem] = useState<Ordem>("recentes");
   const [escolhido, setEscolhido] = useState<number | null>(null);
-  const [aberto, setAberto] = useState<Item | "novo" | null>(null);
+  const [aberto, setAberto] = useState<ItemDaColecao | "novo" | null>(null);
   const [ocupado, iniciar] = useTransition();
 
   const opcoes = [
@@ -194,7 +194,13 @@ export function Colecao({
 
       {aberto && (
         <FormularioItem
+          key={aberto === "novo" ? "novo" : aberto.id}
           item={aberto === "novo" ? null : aberto}
+          colecao={itens}
+          aoAbrir={(item) => {
+            setEscolhido(item.id);
+            setAberto(item);
+          }}
           tipoInicial={filtro === "tudo" ? "filme" : filtro}
           aoFechar={() => setAberto(null)}
         />

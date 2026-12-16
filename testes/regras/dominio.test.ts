@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { formatarNota, passaNoFiltro } from "@/lib/dominio";
+import { formatarNota, passaNoFiltro, trocouDeTitulo } from "@/lib/dominio";
 
 test("formata a nota em português, com uma casa", () => {
   expect(formatarNota(9.5)).toBe("9,5");
@@ -29,4 +29,13 @@ test("cada filtro deixa passar só o que promete", () => {
     false,
     true,
   ]);
+});
+
+test("corrigir o título não é trocar de obra; apagar ou escrever por cima é", () => {
+  expect(trocouDeTitulo("Duna: Parte 2", "Duna: Parte Dois")).toBe(false);
+  expect(trocouDeTitulo("Duna", "A Duna")).toBe(false);
+  expect(trocouDeTitulo("Duna", "Dun")).toBe(false);
+  expect(trocouDeTitulo("Duna", "")).toBe(true);
+  expect(trocouDeTitulo("Duna", "D")).toBe(true);
+  expect(trocouDeTitulo("Duna", "Hades")).toBe(true);
 });

@@ -15,7 +15,8 @@ export function noBanco(sql: string, ...valores: unknown[]) {
 
 export function guardar(item: { tipo?: string; titulo: string; nota?: number; cem?: boolean }) {
   noBanco(
-    "insert into itens (tipo, titulo, nota, completou_100) values (?, ?, ?, ?)",
+    `insert into itens (tipo, titulo, nota, completou_100, criado_em, alterado_em)
+     values (?, ?, ?, ?, 0, 0)`,
     item.tipo ?? "jogo",
     item.titulo,
     item.nota ?? null,
@@ -33,7 +34,7 @@ export const test = base.extend<{ erroEsperado: RegExp | null; limpo: void }>({
   erroEsperado: [null, { option: true }],
   limpo: [
     async ({ page, erroEsperado }, usar) => {
-      for (const tabela of ["posicoes", "listas", "itens", "sqlite_sequence"]) {
+      for (const tabela of ["vinculos", "posicoes", "listas", "itens", "sqlite_sequence"]) {
         noBanco(`delete from ${tabela}`);
       }
       const erros: string[] = [];
