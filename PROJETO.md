@@ -142,7 +142,7 @@ testados com buscas simuladas, porque as chaves ainda não existem. São 78 test
 A direção já está escolhida: capas geométricas dos anos 70, paleta Preto e areia, capas grandes e letras
 pequenas. Aqui ela vira regra. O arranjo das telas e o tamanho das capas não mudam.
 
-**O que foi encontrado.** 9 tamanhos de letra, 4 desenhos de canto e mais de 15 espaços diferentes. O botão principal não
+**O que foi encontrado.** 9 tamanhos de letra, 3 de canto e 15 de espaço. O botão principal não
 reage ao mouse. No modo escuro, divisórias e fundos de destaque quase somem (contraste de 1,21 e 1,08).
 
 **Letras.** Seis tamanhos, em pixels. Caprasimo: 28 na faixa do topo, 22 em títulos e 18 em subtítulos. Libre Franklin: 16
