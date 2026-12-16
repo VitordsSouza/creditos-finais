@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Libre_Franklin } from "next/font/google";
 import Image from "next/image";
+import { Suspense } from "react";
+import { AvisoDeExclusao } from "@/components/aviso-de-exclusao";
 import { InlineScript } from "@/components/inline-script";
 import { Topo } from "@/components/topo";
 import "./globals.css";
@@ -49,6 +51,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             .
           </p>
         </footer>
+        <Suspense>
+          <AvisoDeExclusao />
+        </Suspense>
       </body>
     </html>
   );

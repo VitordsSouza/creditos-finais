@@ -192,16 +192,21 @@ export function Vitrine() {
             <option>Só jogos</option>
           </Selecao>
           <AreaDeTexto rotulo="Texto longo" rows={2} defaultValue="Revi no cinema." />
-          <div className="grid grid-cols-[6rem_1fr] gap-x-4">
+          <div className="grid grid-cols-[6rem_1fr] items-start gap-x-4">
             <Entrada
               nota
               rotulo="Nota"
               defaultValue="12"
               erro="A nota vai de 0 a 10, com uma casa depois da vírgula."
             />
-            <Regua aria-label="Ajustar nota" min={0} max={10} defaultValue={10} />
+            <Regua aria-label="Ajustar nota" nota={10} readOnly />
           </div>
         </div>
+      </Parte>
+
+      <Parte nome="Régua da nota">
+        <Regua aria-label="Com nota" nota={8.5} readOnly />
+        <Regua aria-label="Sem nota" nota={null} readOnly />
       </Parte>
 
       <Parte nome="Opções">

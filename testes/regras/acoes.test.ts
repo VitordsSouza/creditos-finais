@@ -3,6 +3,7 @@ import {
   adicionarExemplos,
   criarLista,
   darNota,
+  desfazerExclusao,
   excluirItem,
   excluirLista,
   removerExemplos,
@@ -13,6 +14,7 @@ import { buscarItens, buscarLista, buscarListas } from "@/db/consultas";
 import { getDb } from "@/db";
 import { posicoes, vinculos } from "@/db/schema";
 import { EXEMPLOS } from "@/lib/exemplos";
+import { ERRO_DA_NOTA } from "@/lib/nota";
 
 vi.mock("next/cache", () => ({ refresh: () => {} }));
 vi.mock("next/server", () => ({ connection: async () => {} }));
@@ -22,6 +24,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
+const SALVO = { id: expect.any(Number) };
 const VAZIAS = { S: [], A: [], B: [], C: [], D: [], E: [], F: [] };
 
 function dados(campos: Record<string, string>) {
@@ -49,13 +52,13 @@ test("salva todos os campos, limpando espaços e aceitando vírgula na nota", as
     await novo({
       titulo: "  Celeste ",
       ano: "2018",
-      nota: "9,25",
+      nota: "9,3",
       capaUrl: "https://exemplo.com/a.jpg",
       concluidoEm: "2024-03-01",
       comentario: "Difícil e justo",
       completou100: "on",
     }),
-  ).toEqual({});
+  ).toEqual({ id: 1 });
   expect(await buscarItens()).toEqual([
     {
       id: 1,
@@ -89,9 +92,10 @@ test.each([
   [{ tipo: "livro" }, "Escolha se é filme, série ou jogo.", undefined],
   [{ titulo: "   " }, "Escreva o título.", "titulo"],
   [{ ano: "98" }, "O ano precisa ter 4 dígitos.", "ano"],
-  [{ nota: "10,1" }, "A nota precisa ficar entre 0 e 10.", "nota"],
-  [{ nota: "-1" }, "A nota precisa ficar entre 0 e 10.", "nota"],
-  [{ nota: "ótimo" }, "A nota precisa ficar entre 0 e 10.", "nota"],
+  [{ nota: "10,1" }, ERRO_DA_NOTA, "nota"],
+  [{ nota: "9,25" }, ERRO_DA_NOTA, "nota"],
+  [{ nota: "-1" }, ERRO_DA_NOTA, "nota"],
+  [{ nota: "ótimo" }, ERRO_DA_NOTA, "nota"],
   [
     { capaUrl: "javascript:alert(1)" },
     "O link da capa precisa começar com http:// ou https://.",
@@ -128,7 +132,7 @@ test.each([-1, 10.1, 11, 8.55, NaN, "9" as unknown as number])(
   "dar nota recusa %j",
   async (nota) => {
     await novo();
-    expect(await darNota(1, nota)).toEqual({ erro: "A nota precisa ficar entre 0 e 10." });
+    expect(await darNota(1, nota)).toEqual({ erro: ERRO_DA_NOTA });
     expect((await buscarItens())[0].nota).toBeNull();
   },
 );
@@ -254,7 +258,7 @@ test("guarda quando entrou e quando mudou, e classificar não conta como mudanç
 });
 
 test("o mesmo filme do TMDB não entra duas vezes, nem insistindo", async () => {
-  expect(await novo(FILME_550)).toEqual({});
+  expect(await novo(FILME_550)).toEqual(SALVO);
   expect((await buscarItens())[0].vinculos).toEqual([{ fonte: "tmdb", codigo: "movie/550" }]);
 
   const outroTitulo = dados({ ...FILME_550, titulo: "Fight Club" });
@@ -268,10 +272,10 @@ test("só o título igual pede confirmação", async () => {
   await novo();
   expect(await novo({ titulo: "CELESTE!" })).toEqual({ erro: "Celeste já está na sua coleção." });
   const insistir = dados({ tipo: "jogo", titulo: "CELESTE!" });
-  expect(await salvarItem(null, insistir, { mesmoAssim: true })).toEqual({});
+  expect(await salvarItem(null, insistir, { mesmoAssim: true })).toEqual(SALVO);
   expect(await buscarItens()).toHaveLength(2);
   // Depois de aceito, editar não volta a reclamar.
-  expect(await salvarItem(2, dados({ tipo: "jogo", titulo: "Celeste", nota: "8" }))).toEqual({});
+  expect(await salvarItem(2, dados({ tipo: "jogo", titulo: "Celeste", nota: "8" }))).toEqual(SALVO);
 });
 
 test("editar mantém o vínculo, trocar o tipo desfaz, e a vaga fica livre", async () => {
@@ -281,7 +285,7 @@ test("editar mantém o vínculo, trocar o tipo desfaz, e a vaga fica livre", asy
 
   await salvarItem(1, dados({ ...FILME_550, tipo: "serie" }));
   expect((await buscarItens())[0].vinculos).toEqual([]);
-  expect(await novo(FILME_550)).toEqual({});
+  expect(await novo(FILME_550)).toEqual(SALVO);
 });
 
 test("um item não pode ser ligado a um filme que já é de outro", async () => {
@@ -315,7 +319,60 @@ test("excluir um item leva os vínculos, e ele pode voltar", async () => {
   await novo(FILME_550);
   await excluirItem(1);
   expect(getDb().select().from(vinculos).all()).toEqual([]);
-  expect(await novo(FILME_550)).toEqual({});
+  expect(await novo(FILME_550)).toEqual(SALVO);
+});
+
+test("desfazer a exclusão traz tudo de volta, no mesmo lugar", async () => {
+  await novo({ titulo: "Hades", nota: "9", completou100: "on" });
+  await novo({
+    ...FILME_550,
+    nota: "8,5",
+    ano: "1999",
+    capaUrl: "https://exemplo.com/a.jpg",
+    concluidoEm: "2024-03-01",
+    comentario: "Rever",
+  });
+  for (const nome of ["Uma", "Outra"]) {
+    await expect(criarLista(dados({ nome, filtro: "tudo" }))).rejects.toThrow();
+  }
+  await salvarPosicoes(1, { ...VAZIAS, S: [2, 1] });
+  await salvarPosicoes(2, { ...VAZIAS, F: [2] });
+  const tudo = async () => [await buscarItens(), await buscarLista(1), await buscarLista(2)];
+  const antes = await tudo();
+
+  const excluido = (await excluirItem(2))!;
+  expect(await buscarItens()).toHaveLength(1);
+  expect(await desfazerExclusao(excluido)).toEqual({});
+  expect(await tudo()).toEqual(antes);
+  // Um segundo clique não muda nada.
+  expect(await desfazerExclusao(excluido)).toEqual({});
+  expect(await tudo()).toEqual(antes);
+});
+
+test("desfazer não repete um filme que entrou de novo, nem recria uma lista excluída", async () => {
+  await novo(FILME_550);
+  await expect(criarLista(dados({ nome: "Filmes", filtro: "filme" }))).rejects.toThrow();
+  await salvarPosicoes(1, { ...VAZIAS, S: [1] });
+  const excluido = (await excluirItem(1))!;
+
+  await novo(FILME_550);
+  expect(await desfazerExclusao(excluido)).toEqual({
+    erro: "Clube da Luta já está na sua coleção de novo.",
+  });
+  expect(await buscarItens()).toHaveLength(1);
+
+  await excluirItem(2);
+  await expect(excluirLista(1)).rejects.toThrow();
+  expect(await desfazerExclusao(excluido)).toEqual({});
+  expect((await buscarItens())[0]).toMatchObject({
+    id: 1,
+    vinculos: [FILME_550].map((f) => ({ fonte: f.fonte, codigo: f.codigo })),
+  });
+  expect(getDb().select().from(posicoes).all()).toEqual([]);
+});
+
+test("excluir o que já não existe não oferece nada para desfazer", async () => {
+  expect(await excluirItem(99)).toBeNull();
 });
 
 test("editar um item já excluído em outra aba avisa em vez de fingir que salvou", async () => {

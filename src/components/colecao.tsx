@@ -13,6 +13,7 @@ import {
   type Secao,
   type Tipo,
 } from "@/lib/dominio";
+import { mudarEndereco } from "@/lib/endereco";
 import { Botao, Filtro } from "./botao";
 import { Cabecalho } from "./cabecalho";
 import { Selecao } from "./campo";
@@ -29,14 +30,6 @@ const COMPARAR: Record<Ordem, (a: Item, b: Item) => number> = {
   nota: (a, b) => (b.nota ?? -1) - (a.nota ?? -1) || a.titulo.localeCompare(b.titulo, "pt-BR"),
   titulo: (a, b) => a.titulo.localeCompare(b.titulo, "pt-BR"),
 };
-
-/** O filtro e a ficha aberta ficam no endereço: dá para voltar a eles e chegar por um link. */
-function mudarEndereco(nome: "tipo" | "item", valor: string | number | null) {
-  const busca = new URLSearchParams(window.location.search);
-  if (valor === null) busca.delete(nome);
-  else busca.set(nome, String(valor));
-  window.history.replaceState(null, "", busca.size ? `?${busca}` : window.location.pathname);
-}
 
 export function Colecao({
   secao,
@@ -59,13 +52,15 @@ export function Colecao({
   const [aberto, setAberto] = useState<ItemDaColecao | null>(null);
   const [ocupado, iniciar] = useTransition();
 
+  // Um item recém-adicionado pode chegar à tela um instante depois de ser escolhido.
+  const presente = itens.some((i) => i.id === escolhido);
   useEffect(() => {
-    if (escolhido === null) return;
+    if (!presente) return;
     // Quem chega por um link vê a capa; em tela estreita, ela rola para cima da gaveta da ficha.
     document
       .querySelector(`[data-item="${escolhido}"]`)
       ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [escolhido]);
+  }, [escolhido, presente]);
 
   const opcoes = [
     { valor: "tudo" as const, nome: "Tudo", total: itens.length },
@@ -95,7 +90,7 @@ export function Colecao({
             data-item={item.id}
             aria-pressed={marcado?.id === item.id}
             aria-label={`${item.titulo}, nota ${formatarNota(item.nota)}${item.completou100 ? ", completado 100%" : ""}`}
-            onClick={() => mudarEndereco("item", item.id)}
+            onClick={() => mudarEndereco({ item: item.id })}
             className="group block size-full scroll-mt-topo rounded-cartao text-left max-lg:scroll-mb-gaveta"
           >
             <CapaEscolhivel
@@ -139,7 +134,7 @@ export function Colecao({
                     nome={o.nome}
                     total={o.total}
                     ligado={filtro === o.valor}
-                    onClick={() => mudarEndereco("tipo", o.valor === "tudo" ? null : o.valor)}
+                    onClick={() => mudarEndereco({ tipo: o.valor === "tudo" ? null : o.valor })}
                   />
                 ))}
               </div>
@@ -208,7 +203,7 @@ export function Colecao({
               listas={listas}
               aberta={Boolean(marcado)}
               aoEditar={() => setAberto(naFicha)}
-              aoFechar={() => mudarEndereco("item", null)}
+              aoFechar={() => mudarEndereco({ item: null })}
             />
           )}
         </div>
@@ -222,7 +217,7 @@ export function Colecao({
           colecao={itens}
           tipoInicial={aberto.tipo}
           aoAbrir={(item) => {
-            mudarEndereco("item", item.id);
+            mudarEndereco({ item: item.id });
             setAberto(item);
           }}
           aoFechar={() => setAberto(null)}

@@ -31,6 +31,12 @@ export function Janela({
         e.preventDefault();
         aoFechar();
       }}
+      // Esc duas vezes seguidas faria o navegador fechar sem avisar. Tratado aqui, isso não acontece.
+      onKeyDown={(e) => {
+        if (e.key !== "Escape" || e.defaultPrevented) return;
+        e.preventDefault();
+        aoFechar();
+      }}
       className="m-auto max-h-[calc(100dvh-2rem)] w-[min(34rem,calc(100vw-2rem))] overflow-y-auto cartao border border-linha p-4 text-texto sm:p-6"
     >
       <div className="mb-6 flex items-center justify-between gap-4">

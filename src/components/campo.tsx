@@ -1,4 +1,5 @@
-import { useId, type ComponentProps } from "react";
+import { useId, type ComponentProps, type CSSProperties } from "react";
+import { escreverNota } from "@/lib/nota";
 
 const CAIXA =
   "block min-h-11 w-full rounded-canto border border-suave bg-fundo px-3 text-texto transition-colors placeholder:text-texto/60 disabled:cursor-default disabled:border-dashed disabled:text-suave aria-invalid:border-texto aria-invalid:ring-1 aria-invalid:ring-texto aria-invalid:ring-inset sobre:border-texto";
@@ -39,17 +40,18 @@ function ComRotulo({
 }
 
 /**
- * Campo de uma linha. Com "nota", o número aparece maior e o campo divide uma grade
- * com a régua: o erro desce para a linha de baixo, com a largura toda.
+ * Campo de uma linha. Com "emGrade", divide uma grade com o que estiver ao lado: o erro desce para a
+ * linha de baixo, com a largura toda. "nota" é isso com o número maior.
  */
 export function Entrada({
   rotulo,
   erro,
   nota = false,
+  emGrade = nota,
   ...resto
-}: Comum & { nota?: boolean } & Omit<ComponentProps<"input">, "className">) {
+}: Comum & { nota?: boolean; emGrade?: boolean } & Omit<ComponentProps<"input">, "className">) {
   return (
-    <ComRotulo rotulo={rotulo} erro={erro} emGrade={nota}>
+    <ComRotulo rotulo={rotulo} erro={erro} emGrade={emGrade}>
       {(ligar) => (
         <input
           className={`${CAIXA} ${nota ? "titulo text-subtitulo" : "text-entrada"}`}
@@ -138,9 +140,42 @@ export function Marcacao({
   );
 }
 
-/** Régua para ajustar um número. Precisa de aria-label. */
-export function Regua(props: Omit<ComponentProps<"input">, "type" | "className">) {
-  return <input type="range" className="block h-11 w-full self-end accent-secundaria" {...props} />;
+const ESCALA = Array.from({ length: 11 }, (_, i) => i);
+
+/** A régua de 0 a 10. Sem nota, fica sem marcador. Precisa de aria-label. */
+export function Regua({
+  nota,
+  ...resto
+}: { nota: number | null } & Omit<
+  ComponentProps<"input">,
+  "type" | "min" | "max" | "step" | "value" | "className" | "style"
+>) {
+  return (
+    <span className="relative block self-start pt-6">
+      <input
+        type="range"
+        min={0}
+        max={10}
+        step={0.1}
+        value={nota ?? 0}
+        aria-valuetext={nota === null ? "Sem nota" : escreverNota(nota)}
+        data-vazia={nota === null || undefined}
+        className="block w-full regua"
+        style={{ "--parte": (nota ?? 0) / 10 } as CSSProperties}
+        {...resto}
+      />
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-between text-detalhe text-suave tabular-nums"
+      >
+        {ESCALA.map((n) => (
+          <span key={n} className="w-5 text-center">
+            {n}
+          </span>
+        ))}
+      </span>
+    </span>
+  );
 }
 
 export type ErroDeCampo = { campo?: string; texto: string };

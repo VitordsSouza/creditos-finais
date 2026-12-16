@@ -36,7 +36,7 @@ test("o mesmo filme é avisado na escolha, e dá para abrir o que já existe", a
   await page.goto("/filmes-e-series");
   await page.getByRole("button", { name: "Adicionar", exact: true }).click();
   await escolher(page, "duna", "Duna: Parte 2");
-  await janela(page).getByRole("spinbutton", { name: "Nota" }).fill("8.5");
+  await janela(page).getByRole("textbox", { name: "Nota" }).fill("8.5");
   await botao(page, "Adicionar").click();
   await expect(janela(page)).toBeHidden();
   expect(noBanco("select * from vinculos")).toEqual([
@@ -55,7 +55,7 @@ test("o mesmo filme é avisado na escolha, e dá para abrir o que já existe", a
   await titulo(page).press("Enter");
   await aviso.getByRole("button", { name: "Abrir o que já tenho" }).click();
   await expect(page.getByRole("dialog", { name: "Editar item" })).toBeVisible();
-  await expect(janela(page).getByRole("spinbutton", { name: "Nota" })).toHaveValue("8.5");
+  await expect(janela(page).getByRole("textbox", { name: "Nota" })).toHaveValue("8,5");
   expect(noBanco("select id from itens")).toHaveLength(1);
 });
 

@@ -181,6 +181,53 @@
   }
 }
 
+/* A régua da nota. Os números ficam por cima da parte de baixo, então clicar neles também vale. */
+@utility regua {
+  --ponta: 1.25rem;
+  --cheio: calc(var(--ponta) / 2 + var(--parte) * (100% - var(--ponta)));
+  --trilha: linear-gradient(to right, var(--secundaria) var(--cheio), var(--linha) var(--cheio));
+  appearance: none;
+  height: 4.25rem;
+  padding-bottom: 1.5rem;
+  border-radius: var(--radius-canto);
+  background: transparent;
+  cursor: pointer;
+  &::-webkit-slider-runnable-track {
+    height: 0.5rem;
+    border-radius: var(--radius-pleno);
+    background: var(--trilha);
+  }
+  &::-moz-range-track {
+    height: 0.5rem;
+    border-radius: var(--radius-pleno);
+    background: var(--trilha);
+  }
+  &::-webkit-slider-thumb {
+    appearance: none;
+    width: var(--ponta);
+    height: var(--ponta);
+    margin-top: -0.375rem;
+    border-radius: var(--radius-pleno);
+    background: var(--texto);
+  }
+  &::-moz-range-thumb {
+    width: var(--ponta);
+    height: var(--ponta);
+    border: 0;
+    border-radius: var(--radius-pleno);
+    background: var(--texto);
+  }
+  &[data-vazia] {
+    --trilha: var(--linha);
+    &::-webkit-slider-thumb {
+      opacity: 0;
+    }
+    &::-moz-range-thumb {
+      opacity: 0;
+    }
+  }
+}
+
 /* A largura e as margens laterais de toda página. */
 @utility pagina {
   margin-inline: auto;

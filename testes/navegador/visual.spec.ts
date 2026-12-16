@@ -84,7 +84,7 @@ test("cada erro aparece no seu campo, que recebe o foco, e some ao corrigir", as
   await titulo.fill("X");
   await expect(erro).toHaveCount(0);
 
-  const nota = janela.getByRole("spinbutton", { name: "Nota" });
+  const nota = janela.getByRole("textbox", { name: "Nota" });
   await nota.fill("12");
   await adicionar.click();
   await expect(erro).toHaveText("A nota vai de 0 a 10, com uma casa depois da vírgula.");

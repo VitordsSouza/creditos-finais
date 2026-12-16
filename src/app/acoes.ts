@@ -5,7 +5,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { lerColecao } from "@/db/consultas";
-import { itens, listas, posicoes, vinculos } from "@/db/schema";
+import { itens, listas, posicoes, vinculos, type Item } from "@/db/schema";
 import {
   FILTROS,
   TIERS,
@@ -20,10 +20,11 @@ import {
   type Vinculo,
 } from "@/lib/dominio";
 import { EXEMPLOS } from "@/lib/exemplos";
+import { ERRO_DA_NOTA, lerNota } from "@/lib/nota";
 import { acharRepetido } from "@/lib/repetidos";
 
-/** "campo" é o nome do campo a corrigir, quando o problema é de um só. */
-export type Resultado = { erro?: string; campo?: string };
+/** "campo" é o nome do campo a corrigir, quando o problema é de um só. "id" é o item salvo. */
+export type Resultado = { erro?: string; campo?: string; id?: number };
 
 function texto(dados: FormData, campo: string) {
   const valor = dados.get(campo);
@@ -39,7 +40,7 @@ export async function salvarItem(
   const tipo = texto(dados, "tipo") as Tipo | null;
   const titulo = texto(dados, "titulo");
   const ano = texto(dados, "ano");
-  const nota = texto(dados, "nota")?.replace(",", ".");
+  const nota = lerNota(texto(dados, "nota") ?? "");
   const capaUrl = texto(dados, "capaUrl");
   const concluidoEm = texto(dados, "concluidoEm");
   const origem = { fonte: texto(dados, "fonte") ?? "", codigo: texto(dados, "codigo") ?? "" };
@@ -47,9 +48,7 @@ export async function salvarItem(
   if (!tipo || !TIPOS.includes(tipo)) return { erro: "Escolha se é filme, série ou jogo." };
   if (!titulo) return { erro: "Escreva o título.", campo: "titulo" };
   if (ano && !/^\d{4}$/.test(ano)) return { erro: "O ano precisa ter 4 dígitos.", campo: "ano" };
-  if (nota && !(Number(nota) >= 0 && Number(nota) <= 10)) {
-    return { erro: "A nota precisa ficar entre 0 e 10.", campo: "nota" };
-  }
+  if (nota === undefined) return { erro: ERRO_DA_NOTA, campo: "nota" };
   if (capaUrl && !/^https?:\/\//i.test(capaUrl)) {
     return {
       erro: "O link da capa precisa começar com http:// ou https://.",
@@ -64,7 +63,7 @@ export async function salvarItem(
     tipo,
     titulo,
     ano: ano ? Number(ano) : null,
-    nota: nota ? Math.round(Number(nota) * 10) / 10 : null,
+    nota,
     capaUrl,
     concluidoEm,
     comentario: texto(dados, "comentario"),
@@ -101,7 +100,7 @@ export async function salvarItem(
       tx.insert(vinculos)
         .values({ itemId: id, ...vinculo })
         .run();
-    return {};
+    return { id };
   });
 
   // Também na recusa: se o item entrou por outra aba, a tela passa a conhecê-lo e mostra o aviso.
@@ -111,7 +110,7 @@ export async function salvarItem(
 
 /** Só a nota, sem abrir o formulário. Como em qualquer edição, o item deixa de ser um exemplo. */
 export async function darNota(id: number, nota: number): Promise<Resultado> {
-  if (!notaValida(nota)) return { erro: "A nota precisa ficar entre 0 e 10." };
+  if (!notaValida(nota)) return { erro: ERRO_DA_NOTA };
   const mudou = getDb()
     .update(itens)
     .set({ nota, exemplo: false, alteradoEm: new Date() })
@@ -121,9 +120,52 @@ export async function darNota(id: number, nota: number): Promise<Resultado> {
   return mudou.changes ? {} : { erro: "Este item não existe mais. Ele pode ter sido excluído." };
 }
 
-export async function excluirItem(id: number) {
-  getDb().delete(itens).where(eq(itens.id, id)).run();
+/** Tudo o que sai do banco junto com um item. */
+export type Excluido = {
+  item: Item;
+  vinculos: (typeof vinculos.$inferSelect)[];
+  posicoes: (typeof posicoes.$inferSelect)[];
+};
+
+/** Devolve o que foi apagado, para a tela poder desfazer. Nulo se o item já não existia. */
+export async function excluirItem(id: number): Promise<Excluido | null> {
+  const excluido = getDb().transaction((tx) => {
+    const ligados = tx.select().from(vinculos).where(eq(vinculos.itemId, id)).all();
+    const lugares = tx.select().from(posicoes).where(eq(posicoes.itemId, id)).all();
+    const item = tx.delete(itens).where(eq(itens.id, id)).returning().get();
+    return item ? { item, vinculos: ligados, posicoes: lugares } : null;
+  });
   refresh();
+  return excluido;
+}
+
+/** Põe o item de volta com tudo o que tinha, menos o lugar em listas que não existem mais. */
+export async function desfazerExclusao(excluido: Excluido): Promise<Resultado> {
+  const { item } = excluido;
+  const resultado = getDb().transaction((tx): Resultado => {
+    const colecao = lerColecao(tx);
+    // Um segundo clique, ou outra aba, já trouxe de volta.
+    if (colecao.some((i) => i.id === item.id)) return {};
+    for (const vinculo of excluido.vinculos) {
+      const repetido = acharRepetido({ ...item, vinculo }, colecao);
+      if (repetido) return { erro: `${repetido.item.titulo} já está na sua coleção de novo.` };
+    }
+
+    const existentes = new Set(
+      tx
+        .select()
+        .from(listas)
+        .all()
+        .map((l) => l.id),
+    );
+    const lugares = excluido.posicoes.filter((l) => existentes.has(l.listaId));
+    tx.insert(itens).values(item).run();
+    if (excluido.vinculos.length) tx.insert(vinculos).values(excluido.vinculos).run();
+    if (lugares.length) tx.insert(posicoes).values(lugares).run();
+    return {};
+  });
+  refresh();
+  return resultado;
 }
 
 /** Os exemplos entram e saem por página: mexer nos de jogos não toca nos filmes. Sem página, entram todos. */

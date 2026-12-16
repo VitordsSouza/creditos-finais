@@ -4,6 +4,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import type { ItemDaColecao } from "@/db/consultas";
 import { ENDERECO_DA_SECAO, SECOES, secaoDoTipo, TIPOS, TIPOS_DA_SECAO } from "@/lib/dominio";
+import { mudarEndereco } from "@/lib/endereco";
 import { Botao } from "./botao";
 import { FormularioItem } from "./formulario-item";
 
@@ -29,7 +30,15 @@ export function Adicionar({ itens }: { itens: ItemDaColecao[] }) {
           colecao={itens}
           tipoInicial={tipos.find((t) => t === filtro) ?? tipos[0]}
           aoAbrir={setAberto}
-          aoFechar={() => setAberto(null)}
+          aoFechar={(guardado) => {
+            setAberto(null);
+            // O item novo fica escolhido. Se o filtro atual o esconderia, o filtro sai.
+            if (!guardado || secao !== secaoDoTipo(guardado.tipo)) return;
+            mudarEndereco({
+              item: guardado.id,
+              ...(filtro !== guardado.tipo && { tipo: null }),
+            });
+          }}
         />
       )}
     </>

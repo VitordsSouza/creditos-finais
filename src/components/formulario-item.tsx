@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { flushSync } from "react-dom";
 import { excluirItem, salvarItem } from "@/app/acoes";
 import type { ItemDaColecao } from "@/db/consultas";
@@ -15,6 +15,9 @@ import {
   type Tipo,
   type Vinculo,
 } from "@/lib/dominio";
+import { mudarEndereco } from "@/lib/endereco";
+import { guardarExclusao } from "@/lib/exclusao";
+import { escreverNota } from "@/lib/nota";
 import { acharRepetido } from "@/lib/repetidos";
 import { Aviso } from "./aviso";
 import { Botao } from "./botao";
@@ -25,9 +28,9 @@ import {
   Marcacao,
   Opcao,
   primeiroErro,
-  Regua,
   type ErroDeCampo,
 } from "./campo";
+import { CampoNota } from "./campo-nota";
 import { CampoTitulo } from "./campo-titulo";
 import { Capa } from "./capa";
 import { Janela } from "./janela";
@@ -39,37 +42,141 @@ const TITULO_AO_ADICIONAR: Record<Secao, string> = {
   jogos: "Adicionar jogo",
 };
 
-export function FormularioItem({
-  secao,
-  item,
-  colecao,
-  tipoInicial,
-  aoAbrir,
-  aoFechar,
-}: {
+type Guardado = { id: number; tipo: Tipo };
+
+/** Hoje, no calendário deste computador e no formato do campo de data. */
+const hoje = () => new Date().toLocaleDateString("sv-SE");
+
+/** O que está escrito, para saber se algo mudou. Ao adicionar, só trocar o tipo não conta. */
+function retrato(formulario: HTMLFormElement, novo: boolean) {
+  const escritos = [...new FormData(formulario)].filter(
+    ([campo, valor]) => valor !== "" && !(novo && campo === "tipo"),
+  );
+  return JSON.stringify(escritos);
+}
+
+type Props = {
   /** Só os tipos desta página. Sem ela, todos. */
   secao?: Secao;
   item: ItemDaColecao | null;
   /** Para avisar na hora quando um já existe. */
   colecao: ItemDaColecao[];
-  tipoInicial: Tipo;
   aoAbrir: (item: ItemDaColecao) => void;
-  aoFechar: () => void;
+};
+
+/** A janela de adicionar e editar. Cada "Adicionar e continuar" troca o formulário por um em branco. */
+export function FormularioItem({
+  tipoInicial,
+  aoFechar,
+  ...resto
+}: Props & {
+  tipoInicial: Tipo;
+  /** Recebe o último item salvo, se houve algum. */
+  aoFechar: (guardado?: Guardado) => void;
+}) {
+  const { secao, item } = resto;
+  const [tipo, setTipo] = useState<Tipo>(item?.tipo ?? tipoInicial);
+  const [vez, setVez] = useState(0);
+  const [guardado, setGuardado] = useState<Guardado & { titulo: string }>();
+  const [perguntando, setPerguntando] = useState(false);
+  const formulario = useRef<HTMLFormElement>(null);
+  const inicial = useRef("");
+  const antesDaPergunta = useRef<Element | null>(null);
+
+  useEffect(() => {
+    inicial.current = retrato(formulario.current!, item === null);
+    if (vez > 0) focarCampo(formulario.current!, "titulo");
+  }, [vez, item]);
+
+  function tentarFechar() {
+    if (perguntando) return;
+    if (retrato(formulario.current!, item === null) === inicial.current) return aoFechar(guardado);
+    antesDaPergunta.current = document.activeElement;
+    setPerguntando(true);
+  }
+
+  function continuarEditando() {
+    flushSync(() => setPerguntando(false));
+    if (antesDaPergunta.current instanceof HTMLElement) antesDaPergunta.current.focus();
+  }
+
+  return (
+    <Janela
+      titulo={item ? "Editar item" : secao ? TITULO_AO_ADICIONAR[secao] : "Adicionar item"}
+      aoFechar={tentarFechar}
+    >
+      {perguntando && (
+        <Aviso
+          className="mb-6"
+          onKeyDown={(e) => {
+            if (e.key !== "Escape") return;
+            e.preventDefault();
+            continuarEditando();
+          }}
+        >
+          <p className="font-semibold">Fechar sem salvar? O que você escreveu se perde.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Botao autoFocus onClick={continuarEditando}>
+              Continuar escrevendo
+            </Botao>
+            <Botao onClick={() => aoFechar(guardado)}>Fechar sem salvar</Botao>
+          </div>
+        </Aviso>
+      )}
+      <p role="status" className="mb-4 font-semibold break-words empty:hidden">
+        {guardado && `${guardado.titulo} entrou na sua coleção.`}
+      </p>
+      <Campos
+        key={vez}
+        {...resto}
+        formulario={formulario}
+        tipo={tipo}
+        aoMudarTipo={setTipo}
+        aoSalvar={(salvo, continuar) => {
+          if (!continuar) return aoFechar(salvo);
+          setGuardado(salvo);
+          setPerguntando(false);
+          setVez((v) => v + 1);
+        }}
+        aoExcluir={() => aoFechar()}
+      />
+    </Janela>
+  );
+}
+
+function Campos({
+  secao,
+  item,
+  colecao,
+  aoAbrir,
+  formulario,
+  tipo,
+  aoMudarTipo,
+  aoSalvar,
+  aoExcluir,
+}: Props & {
+  formulario: React.RefObject<HTMLFormElement | null>;
+  tipo: Tipo;
+  aoMudarTipo: (tipo: Tipo) => void;
+  aoSalvar: (salvo: Guardado & { titulo: string }, continuar: boolean) => void;
+  aoExcluir: () => void;
 }) {
   const tipos = secao ? TIPOS_DA_SECAO[secao] : TIPOS;
-  const [tipo, setTipo] = useState<Tipo>(item?.tipo ?? tipoInicial);
   const [titulo, setTitulo] = useState(item?.titulo ?? "");
   const [ano, setAno] = useState(item?.ano?.toString() ?? "");
   const [capaUrl, setCapaUrl] = useState(item?.capaUrl ?? "");
-  const [nota, setNota] = useState(item?.nota?.toString() ?? "");
+  const [trocandoCapa, setTrocandoCapa] = useState(false);
+  const [nota, setNota] = useState(item?.nota == null ? "" : escreverNota(item.nota));
+  const [concluidoEm, setConcluidoEm] = useState(item?.concluidoEm ?? "");
   const [ligado, setLigado] = useState<Vinculo | null>(
     item?.vinculos.find((v) => vinculoServe(item.tipo, v)) ?? null,
   );
   // Só o título igual é dúvida: espera a pessoa terminar de escrever para perguntar.
   const [conferir, setConferir] = useState(false);
+  // "Adicionar mesmo assim" repete a escolha feita antes do aviso.
+  const continuar = useRef(false);
   const caixaDoAviso = useRef<HTMLDivElement>(null);
   const [erro, setErro] = useState<ErroDeCampo>();
-  const [confirmando, setConfirmando] = useState(false);
   const [salvando, iniciar] = useTransition();
 
   // Trocar de Filme para Série suspende o vínculo; voltar para Filme o recupera.
@@ -81,13 +188,20 @@ export function FormularioItem({
   const aviso = repetido && (repetido.certeza || conferir) ? repetido : null;
 
   const erroEm = (campo: string) => (erro?.campo === campo ? erro.texto : undefined);
+  const corrigir = (campo: string) => {
+    if (erroEm(campo)) setErro(undefined);
+  };
 
   function enviar(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
-    const formulario = e.currentTarget;
-    const recusado = primeiroErro(formulario);
+    const form = e.currentTarget;
+    const botao = (e.nativeEvent as SubmitEvent).submitter;
+    if (botao instanceof HTMLButtonElement && botao.value) {
+      continuar.current = botao.value === "continuar";
+    }
+    const recusado = primeiroErro(form);
     setErro(recusado);
-    if (recusado) return focarCampo(formulario, recusado.campo);
+    if (recusado) return focarCampo(form, recusado.campo);
     if (repetido && !aviso) {
       // O botão usado agora sai da tela: o foco segue para o aviso, que também rola até aparecer.
       flushSync(() => setConferir(true));
@@ -95,27 +209,32 @@ export function FormularioItem({
       return;
     }
     if (repetido?.certeza) return;
-    const dados = new FormData(formulario);
+    const dados = new FormData(form);
     // O aviso já está na tela, então enviar de novo é dizer "mesmo assim".
     const mesmoAssim = aviso !== null;
     iniciar(async () => {
       try {
-        const { erro, campo } = await salvarItem(item?.id ?? null, dados, { mesmoAssim });
-        if (!erro) return aoFechar();
-        setErro({ campo, texto: erro });
-        focarCampo(formulario, campo);
+        const { id, erro, campo } = await salvarItem(item?.id ?? null, dados, { mesmoAssim });
+        if (id !== undefined) {
+          return aoSalvar({ id, tipo, titulo: titulo.trim() }, continuar.current);
+        }
+        if (campo === "capaUrl") flushSync(() => setTrocandoCapa(true));
+        setErro({ campo, texto: erro ?? "Não foi possível salvar." });
+        focarCampo(form, campo);
       } catch {
         setErro({ texto: "Não foi possível salvar. Confira se o servidor do app está rodando." });
       }
     });
   }
 
-  function excluir() {
-    if (!item) return;
+  function excluir(id: number) {
     iniciar(async () => {
       try {
-        await excluirItem(item.id);
-        aoFechar();
+        guardarExclusao(await excluirItem(id));
+        if (new URLSearchParams(window.location.search).get("item") === String(id)) {
+          mudarEndereco({ item: null });
+        }
+        aoExcluir();
       } catch {
         setErro({ texto: "Não foi possível excluir. Confira se o servidor do app está rodando." });
       }
@@ -123,190 +242,214 @@ export function FormularioItem({
   }
 
   return (
-    <Janela
-      titulo={item ? "Editar item" : secao ? TITULO_AO_ADICIONAR[secao] : "Adicionar item"}
-      aoFechar={aoFechar}
+    <form
+      ref={formulario}
+      onSubmit={enviar}
+      onChange={(e) => corrigir(e.target.name)}
+      noValidate
+      className="grid gap-6"
     >
-      <form
-        onSubmit={enviar}
-        onChange={(e) => {
-          if (erroEm(e.target.name)) setErro(undefined);
-        }}
-        noValidate
-        className="grid gap-6"
-      >
-        {tipos.length === 1 ? (
-          <input type="hidden" name="tipo" value={tipo} />
-        ) : (
-          <fieldset>
-            <legend className="sr-only">Tipo</legend>
-            <div className={`grid gap-2 ${tipos.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
-              {tipos.map((t) => (
-                <Opcao
-                  key={t}
-                  nome={NOME_TIPO[t].um}
-                  name="tipo"
-                  value={t}
-                  checked={tipo === t}
-                  onChange={() => {
-                    setTipo(t);
-                    setConferir(false);
-                  }}
-                />
-              ))}
-            </div>
-          </fieldset>
-        )}
+      {tipos.length === 1 ? (
+        <input type="hidden" name="tipo" value={tipo} />
+      ) : (
+        <fieldset>
+          <legend className="sr-only">Tipo</legend>
+          <div className={`grid gap-2 ${tipos.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
+            {tipos.map((t) => (
+              <Opcao
+                key={t}
+                nome={NOME_TIPO[t].um}
+                name="tipo"
+                value={t}
+                checked={tipo === t}
+                onChange={() => {
+                  aoMudarTipo(t);
+                  setConferir(false);
+                }}
+              />
+            ))}
+          </div>
+        </fieldset>
+      )}
 
-        <div className="relative grid grid-cols-[1fr_6rem] items-start gap-3">
-          <CampoTitulo
-            tipo={tipo}
-            valor={titulo}
-            erro={erroEm("titulo")}
-            aoMudar={(novo) => {
-              if (trocouDeTitulo(titulo, novo)) setLigado(null);
-              setTitulo(novo);
-              setConferir(false);
+      <div className="flex items-start gap-4">
+        {/* Confirma que a obra é a certa. Sem imagem, mostra a capa que o app desenha. */}
+        <div aria-hidden className="w-20 shrink-0 sm:w-24">
+          <Capa
+            item={{
+              // A cópia guardada é da capa salva; depois de trocar o link, vale o link.
+              id: capaUrl === item?.capaUrl ? item.id : undefined,
+              titulo,
+              tipo,
+              ano: Number(ano) || null,
+              capaUrl: /^https?:\/\/[^/]+\/./i.test(capaUrl) ? capaUrl : null,
+              nota: null,
             }}
-            aoEscolher={(achado) => {
-              setTitulo(achado.titulo);
-              setAno(achado.ano?.toString() ?? "");
-              setCapaUrl(achado.capaUrl ?? "");
-              setLigado(achado.vinculo);
-              setConferir(true);
-            }}
-          />
-          <Entrada
-            rotulo="Ano"
-            erro={erroEm("ano")}
-            name="ano"
-            value={ano}
-            onChange={(e) => setAno(e.target.value)}
-            inputMode="numeric"
-            maxLength={4}
-            autoComplete="off"
+            compacta
           />
         </div>
-
-        {vinculo && (
-          <>
-            <input type="hidden" name="fonte" value={vinculo.fonte} />
-            <input type="hidden" name="codigo" value={vinculo.codigo} />
-          </>
-        )}
-
-        {aviso && (
-          <Aviso ref={caixaDoAviso} tabIndex={-1} className="flex gap-3">
-            <div className="w-13 shrink-0">
-              <Capa item={aviso.item} compacta />
+        <div className="grid min-w-0 flex-1 gap-2">
+          <div className="relative grid grid-cols-[1fr_5rem] items-start gap-3">
+            <CampoTitulo
+              tipo={tipo}
+              valor={titulo}
+              erro={erroEm("titulo")}
+              aoMudar={(novo) => {
+                if (trocouDeTitulo(titulo, novo)) setLigado(null);
+                setTitulo(novo);
+                setConferir(false);
+              }}
+              aoEscolher={(achado) => {
+                flushSync(() => {
+                  setTitulo(achado.titulo);
+                  setAno(achado.ano?.toString() ?? "");
+                  setCapaUrl(achado.capaUrl ?? "");
+                  setLigado(achado.vinculo);
+                  setConferir(true);
+                  setErro(undefined);
+                });
+                // O próximo passo é a nota, a não ser que o item já exista.
+                if (caixaDoAviso.current) caixaDoAviso.current.focus();
+                else focarCampo(formulario.current!, "nota");
+              }}
+            />
+            <Entrada
+              rotulo="Ano"
+              erro={erroEm("ano")}
+              name="ano"
+              value={ano}
+              onChange={(e) => setAno(e.target.value)}
+              inputMode="numeric"
+              maxLength={4}
+              autoComplete="off"
+            />
+          </div>
+          {trocandoCapa ? (
+            <Entrada
+              autoFocus
+              rotulo="Link da capa"
+              erro={erroEm("capaUrl")}
+              name="capaUrl"
+              type="url"
+              data-erro="O link da capa precisa começar com http:// ou https://."
+              value={capaUrl}
+              onChange={(e) => setCapaUrl(e.target.value)}
+              placeholder="https://"
+            />
+          ) : (
+            <div>
+              <input type="hidden" name="capaUrl" value={capaUrl} />
+              <Botao variante="apoio" onClick={() => setTrocandoCapa(true)}>
+                Trocar capa
+              </Botao>
             </div>
-            <div className="min-w-0">
-              <p className="font-semibold break-words">
-                {aviso.certeza
-                  ? `${aviso.item.titulo} já está na sua coleção`
-                  : `Você já tem ${ARTIGO[aviso.item.tipo]} com o título ${aviso.item.titulo}`}
-              </p>
-              <p className="text-detalhe text-suave">
-                {NOME_TIPO[aviso.item.tipo].um}
-                {aviso.item.ano && ` de ${aviso.item.ano}`},{" "}
-                {aviso.item.nota === null ? "sem nota" : `nota ${formatarNota(aviso.item.nota)}`}
-              </p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <Botao variante="principal" onClick={() => aoAbrir(aviso.item)}>
-                  Abrir o que já tenho
+          )}
+        </div>
+      </div>
+
+      {vinculo && (
+        <>
+          <input type="hidden" name="fonte" value={vinculo.fonte} />
+          <input type="hidden" name="codigo" value={vinculo.codigo} />
+        </>
+      )}
+
+      {aviso && (
+        <Aviso ref={caixaDoAviso} tabIndex={-1} className="flex gap-3">
+          <div className="w-13 shrink-0">
+            <Capa item={aviso.item} compacta />
+          </div>
+          <div className="min-w-0">
+            <p className="font-semibold break-words">
+              {aviso.certeza
+                ? `${aviso.item.titulo} já está na sua coleção`
+                : `Você já tem ${ARTIGO[aviso.item.tipo]} com o título ${aviso.item.titulo}`}
+            </p>
+            <p className="text-detalhe text-suave">
+              {NOME_TIPO[aviso.item.tipo].um}
+              {aviso.item.ano && ` de ${aviso.item.ano}`},{" "}
+              {aviso.item.nota === null ? "sem nota" : `nota ${formatarNota(aviso.item.nota)}`}
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Botao variante="principal" onClick={() => aoAbrir(aviso.item)}>
+                Abrir o que já tenho
+              </Botao>
+              {!aviso.certeza && (
+                <Botao type="submit" disabled={salvando}>
+                  Adicionar mesmo assim
                 </Botao>
-                {!aviso.certeza && (
-                  <Botao type="submit" disabled={salvando}>
-                    Adicionar mesmo assim
-                  </Botao>
-                )}
-              </div>
+              )}
             </div>
-          </Aviso>
-        )}
+          </div>
+        </Aviso>
+      )}
 
-        <div className="grid grid-cols-[6rem_1fr] gap-x-4">
-          <Entrada
-            nota
-            rotulo="Nota"
-            erro={erroEm("nota")}
-            name="nota"
-            type="number"
-            min={0}
-            max={10}
-            step={0.1}
-            data-erro="A nota vai de 0 a 10, com uma casa depois da vírgula."
-            value={nota}
-            onChange={(e) => setNota(e.target.value)}
-            placeholder="–"
-          />
-          <Regua
-            aria-label="Ajustar nota"
-            min={0}
-            max={10}
-            step={0.1}
-            value={nota || 0}
-            onChange={(e) => {
-              setNota(e.target.value);
-              if (erroEm("nota")) setErro(undefined);
-            }}
-          />
-        </div>
+      <CampoNota
+        valor={nota}
+        erro={erroEm("nota")}
+        aoMudar={(nova) => {
+          setNota(nova);
+          corrigir("nota");
+        }}
+      />
 
-        {tipo === "jogo" && (
-          <Marcacao
-            rotulo="Completei 100% deste jogo"
-            name="completou100"
-            defaultChecked={item?.completou100}
-          />
-        )}
+      {tipo === "jogo" && (
+        <Marcacao
+          rotulo="Completei 100% deste jogo"
+          name="completou100"
+          defaultChecked={item?.completou100}
+        />
+      )}
 
+      <div className="grid grid-cols-[1fr_auto] gap-x-2">
         <Entrada
+          emGrade
           rotulo="Terminei em"
           erro={erroEm("concluidoEm")}
           type="date"
           name="concluidoEm"
           data-erro="Complete a data ou apague o que escreveu."
-          defaultValue={item?.concluidoEm ?? ""}
+          value={concluidoEm}
+          onChange={(e) => setConcluidoEm(e.target.value)}
         />
+        <Botao
+          className="self-end"
+          onClick={() => {
+            setConcluidoEm(hoje());
+            corrigir("concluidoEm");
+          }}
+        >
+          Hoje
+        </Botao>
+      </div>
 
-        <Entrada
-          rotulo="Link da capa"
-          erro={erroEm("capaUrl")}
-          name="capaUrl"
-          type="url"
-          data-erro="O link da capa precisa começar com http:// ou https://."
-          value={capaUrl}
-          onChange={(e) => setCapaUrl(e.target.value)}
-          placeholder="https://"
-        />
+      <AreaDeTexto
+        rotulo="Comentário"
+        name="comentario"
+        rows={2}
+        defaultValue={item?.comentario ?? ""}
+      />
 
-        <AreaDeTexto
-          rotulo="Comentário"
-          name="comentario"
-          rows={2}
-          defaultValue={item?.comentario ?? ""}
-        />
+      {erro && !erro.campo && <Aviso className="font-semibold">{erro.texto}</Aviso>}
 
-        {erro && !erro.campo && <Aviso className="font-semibold">{erro.texto}</Aviso>}
-
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          {/* Com o aviso na tela, a escolha é feita nele. */}
-          {!aviso && (
-            <Botao variante="principal" type="submit" disabled={salvando}>
-              {item ? "Salvar" : "Adicionar"}
-            </Botao>
-          )}
-          {item && (
-            <Botao
-              disabled={salvando}
-              onClick={() => (confirmando ? excluir() : setConfirmando(true))}
-            >
-              {confirmando ? "Confirmar exclusão" : "Excluir"}
-            </Botao>
-          )}
-        </div>
-      </form>
-    </Janela>
+      <div className="flex flex-wrap items-center gap-3">
+        {/* Com o aviso na tela, a escolha é feita nele. */}
+        {!aviso && (
+          <Botao variante="principal" type="submit" value="fechar" disabled={salvando}>
+            {item ? "Salvar" : "Adicionar"}
+          </Botao>
+        )}
+        {!aviso && !item && (
+          <Botao type="submit" value="continuar" disabled={salvando}>
+            Adicionar e continuar
+          </Botao>
+        )}
+        {item && (
+          <Botao disabled={salvando} onClick={() => excluir(item.id)} className="ml-auto">
+            Excluir
+          </Botao>
+        )}
+      </div>
+    </form>
   );
 }

@@ -3,7 +3,7 @@
 Este arquivo conta o que é o projeto, em que pé está, o que vem a seguir e por que cada decisão foi
 tomada. É atualizado no fim de cada etapa. Para instalar e rodar, veja o [README](README.md).
 
-Última atualização: 16/12/2026. Etapas 1 a 4, 4B e 4C concluídas. Etapa atual: **5, Adicionar e editar** (desenho pronto, à espera de aprovação).
+Última atualização: 16/12/2026. Etapas 1 a 4, 4B e 4C concluídas. Etapa atual: **5, Adicionar e editar** (construída; falta o teste com buscas reais, que depende das chaves).
 
 ## O que é
 
@@ -29,7 +29,7 @@ pela sua etapa do plano.
 | --- | --- | --- |
 | Tela inicial e busca na coleção | Funcionam | Testar com muitos itens e com capas reais |
 | Páginas Filmes e séries e Jogos | Funcionam | Testar com muitos itens |
-| Adicionar e editar | Funciona, e avisa quando o item já existe | Conforto ao dar nota, desfazer exclusão |
+| Adicionar e editar | Funciona pelo teclado, em sequência, e a exclusão pode ser desfeita | Cadastrar 20 itens reais |
 | Busca de filmes e séries (TMDB) | Pronta, só testada com respostas simuladas | Chave e teste real |
 | Busca de jogos (IGDB) | Pronta, só testada com respostas simuladas | Credencial e teste real |
 | Ficha do item | Funciona | Revisão de conteúdo e desenho |
@@ -247,11 +247,11 @@ capa real aparece ampliada e desfocada atrás. Essa parte ainda não foi vista c
 
 Conferido: telas vistas em 1440, 1024 e 390, nos dois modos, com títulos longos e sem ilustração. São 220 testes de regras e 42 no navegador.
 
-### 5. Adicionar e editar (desenho à espera de aprovação)
+### 5. Adicionar e editar (construída, falta o teste com buscas reais)
 
 Vem antes da coleção porque é por aqui que entram os dados reais, usados para avaliar as outras telas.
 
-**O que foi encontrado**, medindo o cadastro de hoje com buscas simuladas:
+**O que foi encontrado**, medindo o cadastro anterior com buscas simuladas:
 
 - Digitar "8,5" na nota virou "85" no navegador de teste, que está em inglês. O campo depende do idioma do navegador.
 - Rolar a página com o mouse sobre a nota em edição muda o valor sem querer (8 virou 7,9).
@@ -287,6 +287,15 @@ etapa 3) é conferido junto. Depende das chaves no `.env.local`; o resto pode se
 "Remover exemplos".
 
 Pronta quando: 20 itens reais foram cadastrados sem precisar corrigir nada à mão.
+
+**O que a construção definiu:**
+
+- Uma nota com mais de uma casa decimal, como 8,55, é recusada com explicação. Antes era arredondada em silêncio.
+- A exclusão só pode ser desfeita enquanto a página está aberta: recarregar também a torna definitiva.
+- Desfazer é recusado se o mesmo título da busca tiver sido adicionado de novo nesse meio-tempo.
+
+Conferido com buscas simuladas: cada problema encontrado virou teste, e as telas foram vistas nos dois modos e em janela estreita. São
+251 testes de regras e 51 no navegador. Falta a parte do TMDB e do IGDB de verdade, e com ela o critério acima.
 
 ### 6. Coleção
 
@@ -366,13 +375,12 @@ Pronta quando: os dois tipos funcionam em todas as telas que já existem.
 | 16/12/2026 | Jogos em uma página própria, separados de filmes e séries | Pedido de quem é dono do projeto. As tier lists continuam podendo misturar tudo |
 | 16/12/2026 | Visual moderno, no estilo do IMDb, no lugar dos anos 70 | Pedido de quem é dono do projeto. A paleta é a mesma |
 | 16/12/2026 | O app abre no modo escuro | É o da proposta aprovada. Quem já escolheu um modo continua com ele |
+| 16/12/2026 | Excluir um item não pede confirmação | Com "Desfazer", a confirmação só atrasa. Excluir uma tier list continua como estava |
 | 16/12/2026 | Nome: Créditos Finais | O que aparece quando um filme, série ou jogo termina |
 
 ## Decisões em aberto
 
-| Pergunta | Etapa | Sugestão |
-| --- | --- | --- |
-| Excluir sem pedir confirmação? | 5 | Sim: com "Desfazer", a confirmação só atrasa |
+Nenhuma no momento.
 
 ## Mapa do código
 
@@ -383,7 +391,7 @@ Next.js 16, React 19, TypeScript, Tailwind 4, SQLite com Drizzle e dnd-kit para 
 | `src/app/` | Páginas, estilos globais, ações que gravam no banco (`acoes.ts`) e as rotas de busca e de capas (`api/`) |
 | `src/components/` | Telas (topo, início, coleção, ficha, formulário, quadro) e as peças do sistema visual (`botao`, `campo`, `aviso`, `janela`, `capa`, `selo`) |
 | `src/app/globals.css` | As cores e medidas do sistema visual |
-| `src/lib/` | Regras (`dominio.ts`, `quadro.ts`, `repetidos.ts`), integrações (`tmdb.ts`, `igdb.ts`) e capas (`capas.ts`) |
+| `src/lib/` | Regras (`dominio.ts`, `nota.ts`, `quadro.ts`, `repetidos.ts`), integrações (`tmdb.ts`, `igdb.ts`) e capas (`capas.ts`) |
 | `public/exemplos/` | Ilustrações dos itens de exemplo. O nome do arquivo sai do título (`ilustracoes.ts`) |
 | `src/db/` | Estrutura do banco (`schema.ts`) e leituras (`consultas.ts`) |
 | `drizzle/` | Migrações, aplicadas sozinhas quando o app abre |
@@ -434,3 +442,5 @@ Nada aqui está prometido. Entra em uma etapa só se for combinado.
   O banco não mudou.
 - **16/12/2026.** Visual moderno (4C) concluído: topo com busca e "Adicionar", tela inicial nova e todas as páginas no estilo aprovado. O
   banco não mudou. Testar com títulos sem ilustração mostrou o selo de 100% por cima do título, já corrigido.
+- **16/12/2026.** Etapa 5 construída: nota com vírgula ou ponto, régua com números, capa à vista ao escolher, cadastro em sequência,
+  "Desfazer" ao excluir e pergunta antes de descartar. O banco não mudou. O teste com 20 títulos reais espera as chaves do TMDB e do IGDB.
