@@ -1,0 +1,73 @@
+import "server-only";
+import { asc, desc, eq } from "drizzle-orm";
+import { connection } from "next/server";
+import { passaNoFiltro, type Posicoes, type Tier, type Tipo } from "@/lib/dominio";
+import { getDb } from "./index";
+import { itens, listas, posicoes } from "./schema";
+
+export function posicoesVazias(): Posicoes {
+  return { S: [], A: [], B: [], C: [], D: [], E: [], F: [] };
+}
+
+export async function buscarItens() {
+  await connection();
+  return getDb().select().from(itens).orderBy(desc(itens.id)).all();
+}
+
+export type ResumoLista = {
+  id: number;
+  nome: string;
+  filtro: (typeof listas.$inferSelect)["filtro"];
+  total: number;
+  porTier: Record<Tier, { id: number; tipo: Tipo }[]>;
+};
+
+export async function buscarListas(): Promise<ResumoLista[]> {
+  await connection();
+  const db = getDb();
+  const todosItens = db.select().from(itens).all();
+  const todasPosicoes = db.select().from(posicoes).orderBy(asc(posicoes.ordem)).all();
+
+  return db
+    .select()
+    .from(listas)
+    .orderBy(desc(listas.id))
+    .all()
+    .map((lista) => {
+      const dentro = new Map(
+        todosItens.filter((i) => passaNoFiltro(i, lista.filtro)).map((i) => [i.id, i.tipo]),
+      );
+      const porTier: ResumoLista["porTier"] = { S: [], A: [], B: [], C: [], D: [], E: [], F: [] };
+      for (const p of todasPosicoes) {
+        const tipo = p.listaId === lista.id && dentro.get(p.itemId);
+        if (tipo) porTier[p.tier].push({ id: p.itemId, tipo });
+      }
+      return { ...lista, total: dentro.size, porTier };
+    });
+}
+
+export async function buscarLista(id: number) {
+  await connection();
+  const db = getDb();
+  const lista = db.select().from(listas).where(eq(listas.id, id)).get();
+  if (!lista) return null;
+
+  const candidatos = db
+    .select()
+    .from(itens)
+    .orderBy(desc(itens.id))
+    .all()
+    .filter((i) => passaNoFiltro(i, lista.filtro));
+  const ids = new Set(candidatos.map((i) => i.id));
+
+  const iniciais = posicoesVazias();
+  const salvas = db
+    .select()
+    .from(posicoes)
+    .where(eq(posicoes.listaId, id))
+    .orderBy(asc(posicoes.ordem))
+    .all();
+  for (const p of salvas) if (ids.has(p.itemId)) iniciais[p.tier].push(p.itemId);
+
+  return { lista, itens: candidatos, posicoes: iniciais };
+}
