@@ -3,7 +3,7 @@
 Este arquivo conta o que é o projeto, em que pé está, o que vem a seguir e por que cada decisão foi
 tomada. É atualizado no fim de cada etapa. Para instalar e rodar, veja o [README](README.md).
 
-Última atualização: 16/12/2026. Etapas 1 a 4 concluídas. A próxima é a **5, Adicionar e editar**.
+Última atualização: 16/12/2026. Etapas 1 a 4 concluídas. Etapa atual: **5, Adicionar e editar** (desenho pronto, à espera de aprovação).
 
 ## O que é
 
@@ -177,14 +177,44 @@ padrão do navegador saíram.
 
 Conferido: as telas reais, medidas no navegador, só têm os seis tamanhos de letra. São 163 testes de regras e 29 no navegador.
 
-### 5. Adicionar e editar
+### 5. Adicionar e editar (desenho à espera de aprovação)
 
 Vem antes da coleção porque é por aqui que entram os dados reais, usados para avaliar as outras telas.
 
-- Busca testada com TMDB e IGDB de verdade, incluindo título incompleto e título em português.
-- Aviso de item repetido (feito na etapa 3) conferido com buscas de verdade.
-- Dar nota com conforto, por mouse e por teclado.
-- Desfazer uma exclusão.
+**O que foi encontrado**, medindo o cadastro de hoje com buscas simuladas:
+
+- Digitar "8,5" na nota virou "85" no navegador de teste, que está em inglês. O campo depende do idioma do navegador.
+- Rolar a página com o mouse sobre a nota em edição muda o valor sem querer (8 virou 7,9).
+- Na régua, cada décimo ocupa 3,6 pixels: acertar um número exige mira. Sem nota, ela aparece no 0, como se fosse nota zero.
+- A janela fecha a cada item e o foco se perde. Cadastrar 20 exige abrir 20 vezes.
+- Fechar a janela, até com Esc, descarta o que foi escrito sem perguntar.
+- Excluir pede confirmação, mas não tem volta.
+
+**Nota.**
+
+- O campo aceita vírgula e ponto em qualquer navegador, e a roda do mouse não mexe nele.
+- A régua ganha os números de 0 a 10. Com o mouse, clicar ou arrastar anda de 0,5 em 0,5. Para os décimos, digitar ou usar as setas
+  (0,1); Page Up e Page Down andam 1 inteiro.
+- Sem nota, a régua fica sem marcador. Apagar o campo tira a nota.
+
+**Escolher na busca.** A capa aparece ao lado do título, para confirmar que é a obra certa, e o foco vai direto para a nota. O
+caminho todo cabe no teclado: escrever, escolher, dar a nota, Enter. O link da capa fica atrás de "Trocar capa".
+
+**Adicionar vários.** "Adicionar e continuar" guarda o item, diz o que entrou e deixa a janela aberta no mesmo tipo, com o foco no
+título. Ao fechar, o item novo fica escolhido na coleção. "Terminei em" ganha o botão "Hoje", e nunca se preenche sozinho.
+
+**Excluir e desfazer.** Excluir passa a ser um clique, e um aviso oferece "Desfazer". Volta tudo: nota, comentário, capa, datas,
+vínculo e lugar nas tier lists. O aviso não some sozinho: fica até ser fechado, até outra exclusão ou até sair da página. Depois disso, a
+exclusão é definitiva.
+
+**Fechar com algo escrito.** A janela pergunta antes de descartar. Sem mudanças, fecha direto.
+
+**Busca com TMDB e IGDB de verdade.** Vinte títulos de teste: incompletos, em português, com acento, repetidos em anos diferentes e
+jogos com nome traduzido. A ordem e os filtros dos resultados são ajustados pelo que aparecer. O aviso de item repetido (feito na
+etapa 3) é conferido junto. Depende das chaves no `.env.local`; o resto pode ser construído antes.
+
+**Fica de fora.** Importar listas de outros serviços, editar vários itens de uma vez, desfazer a exclusão de uma tier list e desfazer
+"Remover exemplos".
 
 Pronta quando: 20 itens reais foram cadastrados sem precisar corrigir nada à mão.
 
@@ -267,7 +297,9 @@ Pronta quando: os dois tipos funcionam em todas as telas que já existem.
 
 ## Decisões em aberto
 
-Nenhuma no momento.
+| Pergunta | Etapa | Sugestão |
+| --- | --- | --- |
+| Excluir sem pedir confirmação? | 5 | Sim: com "Desfazer", a confirmação só atrasa |
 
 ## Mapa do código
 
