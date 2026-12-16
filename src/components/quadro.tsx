@@ -26,27 +26,18 @@ import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { excluirLista, salvarPosicoes } from "@/app/acoes";
 import type { Item, Lista } from "@/db/schema";
-import { COR_TIER, NOME_FILTRO, TIERS, type Posicoes, type Tier } from "@/lib/dominio";
+import { COR_TIER, NOME_FILTRO, TIERS, type Posicoes } from "@/lib/dominio";
+import {
+  areaDe,
+  deslocar,
+  ehArea,
+  mover,
+  montarEstado,
+  vizinhoDe,
+  type Area,
+  type Estado,
+} from "@/lib/quadro";
 import { Capa } from "./capa";
-
-type Area = Tier | "fila";
-type Estado = Record<Area, number[]>;
-
-const AREAS: Area[] = [...TIERS, "fila"];
-const ehArea = (id: unknown): id is Area => AREAS.includes(id as Area);
-
-function areaDe(estado: Estado, id: unknown): Area | undefined {
-  return ehArea(id) ? id : AREAS.find((a) => estado[a].includes(id as number));
-}
-
-function mover(estado: Estado, id: number, destino: Area, indice = estado[destino].length): Estado {
-  const origem = areaDe(estado, id);
-  if (!origem) return estado;
-  const novo = { ...estado, [origem]: estado[origem].filter((i) => i !== id) };
-  const alvo = [...novo[destino]];
-  alvo.splice(indice, 0, id);
-  return { ...novo, [destino]: alvo };
-}
 
 // Com o mouse vale a faixa sob o cursor; dentro dela, a capa mais próxima. No teclado, o centro.
 const detectarColisao: CollisionDetection = (args) => {
@@ -64,10 +55,12 @@ export function Quadro({
   itens: Item[];
   posicoes: Posicoes;
 }) {
-  const [estado, setEstado] = useState<Estado>(() => {
-    const usados = new Set(TIERS.flatMap((t) => posicoes[t]));
-    return { ...posicoes, fila: itens.filter((i) => !usados.has(i.id)).map((i) => i.id) };
-  });
+  const [estado, setEstado] = useState<Estado>(() =>
+    montarEstado(
+      posicoes,
+      itens.map((i) => i.id),
+    ),
+  );
   const [arrastando, setArrastando] = useState<number | null>(null);
   const [marcado, setMarcado] = useState<number | null>(null);
   const antes = useRef(estado);
@@ -118,20 +111,15 @@ export function Quadro({
   function enviar(id: number, destino: Area) {
     const origem = areaDe(estado, id);
     if (!origem || origem === destino) return;
-    const i = estado[origem].indexOf(id);
-    const vizinho = estado[origem][i + 1] ?? estado[origem][i - 1];
+    const vizinho = vizinhoDe(estado, id);
     salvar(mover(estado, id, destino));
     // Vindo da fila, já deixa a próxima capa pronta para classificar.
     if (origem === "fila") setMarcado(vizinho ?? null);
   }
 
-  function deslocar(id: number, passo: -1 | 1) {
-    const origem = areaDe(estado, id);
-    if (!origem) return;
-    const de = estado[origem].indexOf(id);
-    const para = de + passo;
-    if (para < 0 || para >= estado[origem].length) return;
-    salvar({ ...estado, [origem]: arrayMove(estado[origem], de, para) });
+  function aoDeslocar(id: number, passo: -1 | 1) {
+    const novo = deslocar(estado, id, passo);
+    if (novo !== estado) salvar(novo);
   }
 
   /** Com uma capa em foco, S A B C D E F classifica e Backspace devolve para a fila. */
@@ -141,9 +129,7 @@ export function Quadro({
     const destino = letra === "BACKSPACE" ? "fila" : ehArea(letra) ? letra : null;
     if (!destino || areaDe(estado, id) === destino) return;
     e.preventDefault();
-    const origem = areaDe(estado, id)!;
-    const i = estado[origem].indexOf(id);
-    const vizinho = estado[origem][i + 1] ?? estado[origem][i - 1];
+    const vizinho = vizinhoDe(estado, id);
     salvar(mover(estado, id, destino));
     // Segue para a próxima capa, para classificar várias em sequência.
     if (vizinho) document.querySelector<HTMLElement>(`[data-item="${vizinho}"]`)?.focus();
@@ -266,7 +252,7 @@ export function Quadro({
                       <button
                         type="button"
                         disabled={estado[areaMarcada][0] === itemMarcado.id}
-                        onClick={() => deslocar(itemMarcado.id, -1)}
+                        onClick={() => aoDeslocar(itemMarcado.id, -1)}
                         className="botao border border-suave"
                       >
                         Antes
@@ -274,7 +260,7 @@ export function Quadro({
                       <button
                         type="button"
                         disabled={estado[areaMarcada].at(-1) === itemMarcado.id}
-                        onClick={() => deslocar(itemMarcado.id, 1)}
+                        onClick={() => aoDeslocar(itemMarcado.id, 1)}
                         className="botao border border-suave"
                       >
                         Depois

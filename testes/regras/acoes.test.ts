@@ -1,0 +1,179 @@
+import { beforeEach, expect, test, vi } from "vitest";
+import {
+  adicionarExemplos,
+  criarLista,
+  excluirItem,
+  excluirLista,
+  removerExemplos,
+  salvarItem,
+  salvarPosicoes,
+} from "@/app/acoes";
+import { buscarItens, buscarLista, buscarListas } from "@/db/consultas";
+import { getDb } from "@/db";
+import { posicoes } from "@/db/schema";
+import { EXEMPLOS } from "@/lib/exemplos";
+
+vi.mock("next/cache", () => ({ refresh: () => {} }));
+vi.mock("next/server", () => ({ connection: async () => {} }));
+vi.mock("next/navigation", () => ({
+  redirect: (url: string) => {
+    throw new Error(`foi para ${url}`);
+  },
+}));
+
+const VAZIAS = { S: [], A: [], B: [], C: [], D: [], E: [], F: [] };
+
+function dados(campos: Record<string, string>) {
+  const d = new FormData();
+  for (const [campo, valor] of Object.entries(campos)) d.set(campo, valor);
+  return d;
+}
+
+const novo = (campos: Record<string, string> = {}) =>
+  salvarItem(null, dados({ tipo: "jogo", titulo: "Celeste", ...campos }));
+
+beforeEach(() => {
+  delete (globalThis as { __banco?: unknown }).__banco;
+});
+
+test("salva todos os campos, limpando espaços e aceitando vírgula na nota", async () => {
+  expect(
+    await novo({
+      titulo: "  Celeste ",
+      ano: "2018",
+      nota: "9,25",
+      capaUrl: "https://exemplo.com/a.jpg",
+      concluidoEm: "2024-03-01",
+      comentario: "Difícil e justo",
+      completou100: "on",
+    }),
+  ).toEqual({});
+  expect(await buscarItens()).toEqual([
+    {
+      id: 1,
+      tipo: "jogo",
+      titulo: "Celeste",
+      ano: 2018,
+      nota: 9.3,
+      capaUrl: "https://exemplo.com/a.jpg",
+      concluidoEm: "2024-03-01",
+      comentario: "Difícil e justo",
+      completou100: true,
+      exemplo: false,
+    },
+  ]);
+});
+
+test("só tipo e título são obrigatórios, e nota em branco fica sem nota", async () => {
+  await novo({ nota: "" });
+  expect((await buscarItens())[0]).toMatchObject({ nota: null, ano: null, capaUrl: null });
+});
+
+test("nota zero é guardada como zero", async () => {
+  await novo({ nota: "0" });
+  expect((await buscarItens())[0].nota).toBe(0);
+});
+
+test.each([
+  [{ tipo: "livro" }, "Escolha se é filme, série ou jogo."],
+  [{ titulo: "   " }, "Escreva o título."],
+  [{ ano: "98" }, "O ano precisa ter 4 dígitos."],
+  [{ nota: "10,1" }, "A nota precisa ficar entre 0 e 10."],
+  [{ nota: "-1" }, "A nota precisa ficar entre 0 e 10."],
+  [{ nota: "ótimo" }, "A nota precisa ficar entre 0 e 10."],
+  [{ capaUrl: "javascript:alert(1)" }, "O link da capa precisa começar com http:// ou https://."],
+  [{ concluidoEm: "01/03/2024" }, "Data inválida."],
+])("recusa %j e não grava nada", async (campos, erro) => {
+  expect(await novo(campos)).toEqual({ erro });
+  expect(await buscarItens()).toEqual([]);
+});
+
+test("100% só vale para jogo, mesmo mudando o tipo depois", async () => {
+  await novo({ completou100: "on" });
+  await salvarItem(1, dados({ tipo: "filme", titulo: "Celeste", completou100: "on" }));
+  expect((await buscarItens())[0]).toMatchObject({ tipo: "filme", completou100: false });
+});
+
+test("editar muda só aquele item", async () => {
+  await novo();
+  await novo({ titulo: "Hades" });
+  await salvarItem(1, dados({ tipo: "jogo", titulo: "Celeste", nota: "10" }));
+  expect((await buscarItens()).map((i) => [i.titulo, i.nota])).toEqual([
+    ["Hades", null],
+    ["Celeste", 10],
+  ]);
+});
+
+test("remover exemplos não leva os itens da pessoa, nem um exemplo que ela editou", async () => {
+  await adicionarExemplos();
+  expect(await buscarItens()).toHaveLength(EXEMPLOS.length);
+  await novo({ titulo: "Meu jogo" });
+  await salvarItem(1, dados({ tipo: "serie", titulo: "Dark, editado" }));
+  await removerExemplos();
+  expect((await buscarItens()).map((i) => i.titulo)).toEqual(["Meu jogo", "Dark, editado"]);
+});
+
+test("a lista guarda a ordem, e classificar nunca muda a nota", async () => {
+  await novo({ nota: "7" });
+  await novo({ titulo: "Hades", nota: "9" });
+  await expect(criarLista(dados({ nome: "Jogos", filtro: "jogo" }))).rejects.toThrow(
+    "foi para /tier-lists/1",
+  );
+
+  await salvarPosicoes(1, { ...VAZIAS, S: [1, 2] });
+  await salvarPosicoes(1, { ...VAZIAS, S: [2, 1] });
+
+  const lista = await buscarLista(1);
+  expect(lista?.posicoes.S).toEqual([2, 1]);
+  expect(lista?.itens.map((i) => i.nota)).toEqual([9, 7]);
+});
+
+test("cada lista tem a sua classificação", async () => {
+  await novo();
+  for (const nome of ["Uma", "Outra"]) {
+    await expect(criarLista(dados({ nome, filtro: "tudo" }))).rejects.toThrow();
+  }
+  await salvarPosicoes(1, { ...VAZIAS, S: [1] });
+  await salvarPosicoes(2, { ...VAZIAS, F: [1] });
+  expect((await buscarLista(1))?.posicoes).toMatchObject({ S: [1], F: [] });
+  expect((await buscarLista(2))?.posicoes).toMatchObject({ S: [], F: [1] });
+});
+
+test("quem deixa de passar no filtro some da lista, e volta para a mesma faixa", async () => {
+  await novo({ completou100: "on" });
+  await expect(criarLista(dados({ nome: "100%", filtro: "jogo100" }))).rejects.toThrow();
+  await salvarPosicoes(1, { ...VAZIAS, A: [1] });
+
+  await salvarItem(1, dados({ tipo: "jogo", titulo: "Celeste" }));
+  expect(await buscarLista(1)).toMatchObject({ itens: [], posicoes: VAZIAS });
+  expect((await buscarListas())[0].total).toBe(0);
+
+  await salvarItem(1, dados({ tipo: "jogo", titulo: "Celeste", completou100: "on" }));
+  expect((await buscarLista(1))?.posicoes.A).toEqual([1]);
+});
+
+test("excluir um item tira das listas; excluir a lista mantém os itens", async () => {
+  await novo();
+  await novo({ titulo: "Hades" });
+  await expect(criarLista(dados({ nome: "Jogos", filtro: "jogo" }))).rejects.toThrow();
+  await salvarPosicoes(1, { ...VAZIAS, S: [1, 2] });
+
+  await excluirItem(1);
+  expect((await buscarLista(1))?.posicoes.S).toEqual([2]);
+  // Direto no banco: a leitura da lista esconderia um registro órfão.
+  expect(getDb().select().from(posicoes).all()).toHaveLength(1);
+
+  await expect(excluirLista(1)).rejects.toThrow("foi para /");
+  expect(await buscarLista(1)).toBeNull();
+  expect(getDb().select().from(posicoes).all()).toEqual([]);
+  expect((await buscarItens()).map((i) => i.titulo)).toEqual(["Hades"]);
+});
+
+test("lista precisa de nome e de um filtro conhecido", async () => {
+  expect(await criarLista(dados({ nome: " ", filtro: "tudo" }))).toEqual({
+    erro: "Dê um nome para a lista.",
+  });
+  expect(await criarLista(dados({ nome: "X", filtro: "livros" }))).toEqual({
+    erro: "Escolha o que entra na lista.",
+  });
+});

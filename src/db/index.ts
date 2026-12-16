@@ -4,6 +4,7 @@ import path from "node:path";
 import Database from "better-sqlite3";
 import { drizzle, type BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
+import { arquivoDoBanco } from "./arquivo";
 import * as schema from "./schema";
 
 type Banco = BetterSQLite3Database<typeof schema>;
@@ -12,7 +13,7 @@ type Banco = BetterSQLite3Database<typeof schema>;
 const global = globalThis as unknown as { __banco?: Banco };
 
 function abrir(): Banco {
-  const arquivo = process.env.BANCO_ARQUIVO ?? path.join(process.cwd(), "data", "ranking.db");
+  const arquivo = arquivoDoBanco();
   fs.mkdirSync(path.dirname(arquivo), { recursive: true });
 
   const sqlite = new Database(arquivo);
