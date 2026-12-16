@@ -3,7 +3,7 @@
 Este arquivo conta o que é o projeto, em que pé está, o que vem a seguir e por que cada decisão foi
 tomada. É atualizado no fim de cada etapa. Para instalar e rodar, veja o [README](README.md).
 
-Última atualização: 16/12/2026. Etapas 1 a 4 concluídas. Etapa atual: **5, Adicionar e editar** (desenho pronto, à espera de aprovação).
+Última atualização: 16/12/2026. Etapas 1 a 4 concluídas. Desenhos à espera de aprovação: **4B, Seção de jogos**, e **5, Adicionar e editar**.
 
 ## O que é
 
@@ -79,6 +79,7 @@ de exemplo e pode ser refeito à vontade.
 | 2 | Base técnica | Mexer no projeto sem medo de perder nada |
 | 3 | Modelo de dados | Estrutura que aguenta Steam, livros e HQs |
 | 4 | Sistema visual | Regras de cor, letra, espaço e componentes |
+| 4B | Seção de jogos | Jogos em página própria, com os 100% em destaque |
 | 5 | Adicionar e editar | Cadastrar um item em segundos |
 | 6 | Coleção | Achar e rever qualquer coisa |
 | 7 | Ficha do item | Tudo sobre um item em um lugar |
@@ -176,6 +177,30 @@ padrão do navegador saíram.
 **Ficou de fora.** Mudar o arranjo das telas, criar telas novas ou trocar a paleta.
 
 Conferido: as telas reais, medidas no navegador, só têm os seis tamanhos de letra. São 163 testes de regras e 29 no navegador.
+
+### 4B. Seção de jogos (desenho à espera de aprovação)
+
+Pedida em 16/12/2026: os jogos deixam de ficar misturados com filmes e séries e ganham uma página própria. Vem antes da etapa 5
+porque o botão de adicionar passa a existir em duas páginas.
+
+**Navegação.** Três links no topo, com o da página atual marcado: Filmes e séries, Jogos e Tier lists.
+
+**Filmes e séries** (`/`). A página principal de hoje, sem os jogos. Filtros: Tudo, Filmes e Séries.
+
+**Jogos** (`/jogos`). Dois grupos na mesma página: "Completados 100%" primeiro, "Outros jogos" depois. A ordem escolhida vale para
+os dois. É aqui que os jogos da Steam vão entrar, na etapa 9.
+
+**Tier lists** (`/tier-lists`). Página nova com todas as listas e o botão "Nova tier list". Filmes e séries e Jogos continuam
+mostrando ao lado as listas que servem para eles, também com o botão de criar, que já sugere o que entra. Uma lista de "Tudo"
+aparece nos dois lugares e pode misturar jogos com filmes e séries.
+
+**Adicionar.** Em Jogos, "Adicionar jogo" abre direto em jogo, sem perguntar o tipo. Em Filmes e séries, só se escolhe entre os dois.
+
+**Dados.** Nada muda no banco. Itens, notas e listas continuam como estão, inclusive "Jogos que fiz 100%".
+
+**Fica de fora.** A Steam (etapa 9), procurar dentro da coleção (etapa 6) e separar filmes de séries.
+
+Pronta quando: nenhum jogo aparece em Filmes e séries, e dá para criar uma tier list a partir das três páginas.
 
 ### 5. Adicionar e editar (desenho à espera de aprovação)
 
@@ -293,6 +318,7 @@ Pronta quando: os dois tipos funcionam em todas as telas que já existem.
 | 16/12/2026 | Ao editar, título igual ao de outro item não gera aviso | A pessoa já decidiu ao adicionar; repetir a pergunta atrapalharia |
 | 16/12/2026 | Erros sem vermelho: moldura forte e texto junto do campo | A paleta fica com as quatro cores |
 | 16/12/2026 | Medida nova só entra pelo sistema visual | Um teste recusa o que estiver fora, para as telas não se afastarem de novo |
+| 16/12/2026 | Jogos em uma página própria, separados de filmes e séries | Pedido de quem é dono do projeto. As tier lists continuam podendo misturar tudo |
 | 16/12/2026 | Nome: Créditos Finais | O que aparece quando um filme, série ou jogo termina |
 
 ## Decisões em aberto
