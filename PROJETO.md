@@ -3,7 +3,7 @@
 Este arquivo conta o que é o projeto, em que pé está, o que vem a seguir e por que cada decisão foi
 tomada. É atualizado no fim de cada etapa. Para instalar e rodar, veja o [README](README.md).
 
-Última atualização: 16/12/2026. Próxima etapa: **3, Modelo de dados** (a combinar). As etapas 1 e 2 estão concluídas.
+Última atualização: 16/12/2026. Etapa atual: **3, Modelo de dados** (desenho pronto, à espera de aprovação). As etapas 1 e 2 estão concluídas.
 
 ## O que é
 
@@ -100,16 +100,37 @@ Definiu quem usa, onde usa, o que entra na primeira versão e o nome. O resultad
 - Instalação testada em uma pasta limpa, só com o README. Ela falhava sem o Visual Studio; corrigido.
 - Tela de erro com caminho de volta e ícone próprio.
 
-### 3. Modelo de dados
+### 3. Modelo de dados (desenho à espera de aprovação)
 
-- Guardar a origem do item (TMDB, IGDB, Steam ou manual) e o código dele lá.
-- Guardar quando o item entrou e quando foi alterado.
-- Decidir se existe situação além de "terminado", como "quero ver" ou "parei no meio".
-- Decidir se rever ou rejogar cria um novo registro.
-- Conferir se livros e HQs cabem sem mudar a estrutura de novo.
+**O que muda no banco.** Uma tabela e dois campos. Nada do que existe é apagado ou renomeado.
 
-Pronta quando: o desenho foi aprovado, a migração roda em um banco vazio e em um com dados, e o mesmo
-item não entra duas vezes sem aviso.
+- `itens` ganha `criado_em` e `alterado_em`.
+- `vinculos` é nova e diz de onde o item veio: fonte (`tmdb`, `igdb`, `steam`) e o código dele lá. Um jogo pode ter
+  vínculo com o IGDB e com a Steam ao mesmo tempo. Item sem vínculo é o preenchido à mão.
+- No TMDB o código leva o tipo junto (`movie/550`, `tv/550`), porque filmes e séries repetem números.
+
+**Regras de item repetido.** Os itens de exemplo não contam.
+
+- Mesmo vínculo: é o mesmo item. O app não deixa repetir e oferece abrir o que já existe.
+- Mesmo tipo e mesmo título, sem diferenciar maiúsculas, acentos e pontuação: o app avisa e deixa adicionar
+  mesmo assim. Se os dois têm ano e os anos são diferentes, não avisa.
+- Corrigir o título mantém o vínculo. Trocar o tipo ou apagar o título inteiro desfaz.
+
+**Capas.** Guardadas em `data/capas/`, fora do banco, como uma memória que o app refaz sozinho a partir do link.
+
+- Os termos do TMDB proíbem guardar informações deles por mais de 6 meses. O app renova cada capa aos 5 meses
+  e apaga aos 6 a que não conseguiu renovar; no lugar aparece a estampa até haver internet.
+- Por isso as capas não entram na cópia de segurança. Depois de restaurar, elas são baixadas de novo.
+- Medido: 70 KB por capa em média, ou uns 35 MB para 500 itens.
+- Só entram imagens de até 5 MB. Se o download falhar, o item é salvo do mesmo jeito.
+
+**Proteção.** Antes de mudar a estrutura de um banco com dados, o app faz uma cópia de segurança sozinho.
+
+**Fica de fora.** A situação "quero ver" e os campos próprios de livros e HQs. Os dois podem entrar depois com
+um campo novo, sem refazer nada.
+
+Pronta quando: a migração roda em um banco vazio e em um com dados, uma cópia antiga pode ser restaurada na
+versão nova, e o mesmo item não entra duas vezes sem aviso.
 
 ### 4. Sistema visual
 
@@ -169,7 +190,9 @@ Pronta quando: a conta real foi importada, conferida, e repetir a importação n
 ### 10. Acabamento e entrega
 
 - Revisão completa de acessibilidade e velocidade.
-- Termos de uso do TMDB, do IGDB e da Steam conferidos para o uso final.
+- Termos de uso do IGDB e da Steam conferidos na fonte, e os do TMDB relidos. Falta saber se título e ano
+  confirmados pela pessoa também entram no limite de 6 meses do TMDB.
+- Aviso do TMDB no rodapé com o texto exato que os termos pedem.
 - Primeiro uso guiado: o app funciona sem nenhuma chave e explica como ligar cada busca.
 - Como atualizar para uma versão nova sem perder a coleção.
 - README testado por alguém que nunca viu o projeto.
@@ -208,7 +231,7 @@ Pronta quando: os dois tipos funcionam em todas as telas que já existem.
 | --- | --- | --- |
 | Guardar também o que ainda quer ver ou jogar? | 3 | Não na primeira versão, mas deixar espaço nos dados |
 | Rever ou rejogar cria outro registro? | 3 | Não: um item, uma nota, que pode mudar |
-| Guardar as capas no computador? | 3 | Sim, se a coleção precisar funcionar sem internet |
+| Guardar as capas no computador? | 3 | Sim, renovando antes de 6 meses, como pedem os termos do TMDB |
 
 ## Mapa do código
 
