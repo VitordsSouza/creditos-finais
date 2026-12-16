@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { Botao } from "./botao";
 
 /** Modal nativo: prende o foco e fecha com Esc. Montar = abrir. */
 export function Janela({
@@ -30,17 +31,13 @@ export function Janela({
         e.preventDefault();
         aoFechar();
       }}
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[min(34rem,calc(100vw-2rem))] overflow-y-auto rounded-[3px] border-3 border-double border-texto bg-fundo p-5 text-texto sm:p-6"
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[min(34rem,calc(100vw-2rem))] overflow-y-auto moldura bg-fundo p-4 text-texto sm:p-6"
     >
-      <div className="mb-5 flex items-center justify-between gap-4">
-        <h2 className="titulo text-lg">{titulo}</h2>
-        <button
-          type="button"
-          onClick={aoFechar}
-          className="min-h-11 rounded-[2px] px-3 text-sm font-semibold text-suave hover:bg-superficie"
-        >
+      <div className="mb-6 flex items-center justify-between gap-4">
+        <h2 className="titulo text-subtitulo">{titulo}</h2>
+        <Botao variante="texto" onClick={aoFechar}>
           Fechar
-        </button>
+        </Botao>
       </div>
       {children}
     </dialog>

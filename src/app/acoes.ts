@@ -19,7 +19,8 @@ import {
 import { EXEMPLOS } from "@/lib/exemplos";
 import { acharRepetido } from "@/lib/repetidos";
 
-export type Resultado = { erro?: string };
+/** "campo" é o nome do campo a corrigir, quando o problema é de um só. */
+export type Resultado = { erro?: string; campo?: string };
 
 function texto(dados: FormData, campo: string) {
   const valor = dados.get(campo);
@@ -41,15 +42,20 @@ export async function salvarItem(
   const origem = { fonte: texto(dados, "fonte") ?? "", codigo: texto(dados, "codigo") ?? "" };
 
   if (!tipo || !TIPOS.includes(tipo)) return { erro: "Escolha se é filme, série ou jogo." };
-  if (!titulo) return { erro: "Escreva o título." };
-  if (ano && !/^\d{4}$/.test(ano)) return { erro: "O ano precisa ter 4 dígitos." };
+  if (!titulo) return { erro: "Escreva o título.", campo: "titulo" };
+  if (ano && !/^\d{4}$/.test(ano)) return { erro: "O ano precisa ter 4 dígitos.", campo: "ano" };
   if (nota && !(Number(nota) >= 0 && Number(nota) <= 10)) {
-    return { erro: "A nota precisa ficar entre 0 e 10." };
+    return { erro: "A nota precisa ficar entre 0 e 10.", campo: "nota" };
   }
   if (capaUrl && !/^https?:\/\//i.test(capaUrl)) {
-    return { erro: "O link da capa precisa começar com http:// ou https://." };
+    return {
+      erro: "O link da capa precisa começar com http:// ou https://.",
+      campo: "capaUrl",
+    };
   }
-  if (concluidoEm && !/^\d{4}-\d{2}-\d{2}$/.test(concluidoEm)) return { erro: "Data inválida." };
+  if (concluidoEm && !/^\d{4}-\d{2}-\d{2}$/.test(concluidoEm)) {
+    return { erro: "Data inválida.", campo: "concluidoEm" };
+  }
 
   const valores = {
     tipo,
@@ -121,7 +127,7 @@ export async function removerExemplos() {
 export async function criarLista(dados: FormData): Promise<Resultado> {
   const nome = texto(dados, "nome");
   const filtro = texto(dados, "filtro") as Filtro | null;
-  if (!nome) return { erro: "Dê um nome para a lista." };
+  if (!nome) return { erro: "Dê um nome para a lista.", campo: "nome" };
   if (!filtro || !FILTROS.includes(filtro)) return { erro: "Escolha o que entra na lista." };
 
   const { id } = getDb().insert(listas).values({ nome, filtro }).returning().get();

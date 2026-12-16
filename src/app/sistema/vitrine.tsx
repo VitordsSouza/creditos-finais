@@ -1,0 +1,296 @@
+"use client";
+
+import { useState } from "react";
+import { Aviso } from "@/components/aviso";
+import { Botao, BotaoLink, Filtro } from "@/components/botao";
+import { AreaDeTexto, Entrada, Marcacao, Opcao, Regua, Selecao } from "@/components/campo";
+import { Capa, CapaEscolhivel } from "@/components/capa";
+import { Janela } from "@/components/janela";
+import { MiniaturaDaLista } from "@/components/miniatura-da-lista";
+import { BotaoTier, Selo100, SeloTier } from "@/components/selo";
+import type { ResumoLista } from "@/db/consultas";
+import { TIERS, type Tipo } from "@/lib/dominio";
+
+const LETRAS = [
+  ["Faixa, 28", "titulo text-faixa", "Minha coleção"],
+  ["Título, 22", "titulo text-titulo", "Jogos que fiz 100%"],
+  ["Subtítulo, 18", "titulo text-subtitulo", "Duna: Parte 2"],
+  ["Campo, 16", "text-entrada", "O que se escreve no formulário"],
+  ["Texto, 14", "text-corpo", "Texto corrido e botões"],
+  ["Detalhe, 13", "text-detalhe text-suave", "Filme de 2024"],
+];
+
+const ESPACOS = [
+  [4, "size-1"],
+  [8, "size-2"],
+  [12, "size-3"],
+  [16, "size-4"],
+  [24, "size-6"],
+  [32, "size-8"],
+  [48, "size-12"],
+] as const;
+
+const CORES = [
+  ["bg-fundo", "Fundo", "Página"],
+  ["bg-superficie", "Superfície", "Mouse em cima"],
+  ["bg-linha", "Linha", "Divisórias, apertado"],
+  ["bg-suave", "Suave", "Texto de apoio"],
+  ["bg-texto", "Texto", "Texto e molduras"],
+  ["bg-secundaria", "Marrom", "Ação principal e séries"],
+  ["bg-destaque", "Areia", "Faixa e filmes"],
+];
+
+const ESTADOS = [
+  ["Normal", undefined],
+  ["Mouse em cima", "sobre"],
+  ["Apertado", "apertado"],
+  ["Teclado", "foco"],
+] as const;
+
+const item = (id: number, titulo: string, tipo: Tipo, nota: number | null) => ({
+  id,
+  titulo,
+  tipo,
+  nota,
+  capaUrl: null,
+});
+const DUNA = item(1, "Duna: Parte 2", "filme", 8.5);
+const DARK = item(2, "Dark", "serie", 9);
+const CELESTE = item(3, "Celeste", "jogo", 10);
+
+const LISTA: ResumoLista = {
+  id: 0,
+  nome: "Tudo que terminei",
+  filtro: "tudo",
+  total: 4,
+  porTier: {
+    S: [CELESTE],
+    A: [DUNA, DARK],
+    B: [],
+    C: [],
+    D: [],
+    E: [],
+    F: [],
+  },
+};
+
+export function Vitrine() {
+  const [aberta, setAberta] = useState(false);
+
+  return (
+    <div className="grid gap-8">
+      <Parte nome="Letras">
+        <dl className="grid grid-cols-[6rem_1fr] items-baseline gap-x-4 gap-y-2">
+          {LETRAS.map(([nome, classe, exemplo]) => (
+            <div key={nome} className="contents">
+              <dt className="text-detalhe text-suave">{nome}</dt>
+              <dd className={classe}>{exemplo}</dd>
+            </div>
+          ))}
+        </dl>
+      </Parte>
+
+      <Parte nome="Espaços">
+        <ul className="flex flex-wrap items-end gap-4">
+          {ESPACOS.map(([valor, classe]) => (
+            <li key={valor} className="grid justify-items-center gap-1 text-detalhe text-suave">
+              <span className={`${classe} bg-secundaria`} />
+              {valor}
+            </li>
+          ))}
+        </ul>
+      </Parte>
+
+      <Parte nome="Cores">
+        <ul className="grid grid-cols-3 gap-4 sm:grid-cols-4">
+          {CORES.map(([classe, nome, uso]) => (
+            <li key={nome}>
+              <span className={`block h-11 rounded-canto border border-suave ${classe}`} />
+              <span className="mt-1 block font-semibold">{nome}</span>
+              <span className="block text-detalhe text-suave">{uso}</span>
+            </li>
+          ))}
+        </ul>
+      </Parte>
+
+      <Parte nome="Molduras">
+        <ul className="grid gap-4 sm:grid-cols-3">
+          <li className="rounded-canto border border-suave p-4">
+            <Legenda nome="Simples, 1" uso="Campos e botões" />
+          </li>
+          <li className="rounded-canto border-2 border-texto p-4">
+            <Legenda nome="Forte, 2" uso="Avisos, erros e o que está marcado" />
+          </li>
+          <li className="moldura p-4">
+            <Legenda nome="Dupla, 3" uso="Janela, ficha e quadro" />
+          </li>
+        </ul>
+      </Parte>
+
+      <Parte nome="Botões">
+        <div className="grid gap-4">
+          {(["principal", "contorno", "texto", "link", "apoio"] as const).map((variante) => (
+            <ul key={variante} className="flex flex-wrap gap-4">
+              {ESTADOS.map(([nome, estado]) => (
+                <li key={nome}>
+                  <Botao variante={variante} data-estado={estado}>
+                    {nome}
+                  </Botao>
+                </li>
+              ))}
+              <li>
+                <Botao variante={variante} disabled>
+                  Desligado
+                </Botao>
+              </li>
+            </ul>
+          ))}
+          <p>
+            <BotaoLink href="/">Botão que é um link</BotaoLink>
+          </p>
+        </div>
+      </Parte>
+
+      <Parte nome="Filtros">
+        <div className="flex flex-wrap gap-6">
+          {ESTADOS.map(([nome, estado], i) => (
+            <Filtro key={nome} nome={nome} total={i} ligado={false} data-estado={estado} />
+          ))}
+          <Filtro nome="Escolhido" total={12} ligado />
+        </div>
+      </Parte>
+
+      <Parte nome="Campos">
+        <div className="grid gap-4 sm:grid-cols-2">
+          {ESTADOS.filter(([, estado]) => estado !== "apertado").map(([nome, estado]) => (
+            <Entrada key={nome} rotulo={nome} defaultValue="Celeste" data-estado={estado} />
+          ))}
+          <Entrada rotulo="Com erro" defaultValue="98" erro="O ano precisa ter 4 dígitos." />
+          <Entrada rotulo="Desligado" defaultValue="Celeste" disabled />
+          <Entrada rotulo="Vazio" placeholder="https://" />
+          <Entrada rotulo="Data" type="date" />
+          <Selecao rotulo="Seleção">
+            <option>Tudo da coleção</option>
+            <option>Só jogos</option>
+          </Selecao>
+          <AreaDeTexto rotulo="Texto longo" rows={2} defaultValue="Revi no cinema." />
+          <div className="grid grid-cols-[6rem_1fr] gap-x-4">
+            <Entrada
+              nota
+              rotulo="Nota"
+              defaultValue="12"
+              erro="A nota vai de 0 a 10, com uma casa depois da vírgula."
+            />
+            <Regua aria-label="Ajustar nota" min={0} max={10} defaultValue={10} />
+          </div>
+        </div>
+      </Parte>
+
+      <Parte nome="Opções">
+        <div className="grid grid-cols-3 gap-2">
+          {ESTADOS.map(([nome, estado]) => (
+            <Opcao key={nome} nome={nome} data-estado={estado} />
+          ))}
+          <Opcao nome="Escolhida" checked readOnly />
+          <Opcao nome="Desligada" disabled />
+        </div>
+        <div className="mt-3 flex flex-wrap gap-6">
+          <Marcacao rotulo="Desmarcada" />
+          <Marcacao rotulo="Marcada" defaultChecked />
+          <Marcacao rotulo="Desligada" disabled />
+        </div>
+      </Parte>
+
+      <Parte nome="Capas">
+        <ul className="grid grid-cols-3 gap-x-4 gap-y-6 sm:grid-cols-5">
+          {ESTADOS.map(([nome, estado], i) => (
+            <CapaDeExemplo
+              key={nome}
+              nome={nome}
+              estado={estado}
+              item={[DUNA, DARK, CELESTE][i % 3]}
+            />
+          ))}
+          <CapaDeExemplo nome="Escolhida" item={CELESTE} escolhida />
+        </ul>
+        <div className="mt-6 flex items-center gap-4">
+          <div className="w-16">
+            <Capa item={DUNA} compacta comNota />
+          </div>
+          <Selo100 />
+          <p className="text-detalhe text-suave">
+            Na tier list, com a nota, e o selo de jogo 100%.
+          </p>
+        </div>
+      </Parte>
+
+      <Parte nome="Tiers">
+        <div className="grid grid-cols-7 gap-1">
+          {TIERS.map((t, i) => (
+            <BotaoTier key={t} tier={t} ligado={t === "S"} data-estado={ESTADOS[i]?.[1]} />
+          ))}
+        </div>
+        <p className="mt-3 flex items-center gap-2">
+          <SeloTier tier="A" tamanho="pequeno" /> S está escolhido; A, com o mouse em cima; B,
+          apertado; C, no teclado.
+        </p>
+        <MiniaturaDaLista lista={LISTA} />
+      </Parte>
+
+      <Parte nome="Aviso e janela">
+        <Aviso className="font-semibold">
+          Não foi possível salvar. Confira se o servidor do app está rodando.
+        </Aviso>
+        <Botao onClick={() => setAberta(true)} className="mt-4">
+          Abrir janela
+        </Botao>
+        {aberta && (
+          <Janela titulo="Janela de exemplo" aoFechar={() => setAberta(false)}>
+            <p>Fecha com Esc ou com o botão.</p>
+          </Janela>
+        )}
+      </Parte>
+    </div>
+  );
+}
+
+function Parte({ nome, children }: { nome: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <h2 className="mb-3 titulo text-subtitulo">{nome}</h2>
+      {children}
+    </div>
+  );
+}
+
+function Legenda({ nome, uso }: { nome: string; uso: string }) {
+  return (
+    <>
+      <span className="block font-semibold">{nome}</span>
+      <span className="block text-detalhe text-suave">{uso}</span>
+    </>
+  );
+}
+
+function CapaDeExemplo({
+  nome,
+  estado,
+  item,
+  escolhida = false,
+}: {
+  nome: string;
+  estado?: string;
+  item: typeof DUNA;
+  escolhida?: boolean;
+}) {
+  return (
+    <li>
+      <button type="button" data-estado={estado} className="group block w-full text-left">
+        <CapaEscolhivel escolhida={escolhida}>
+          <Capa item={{ ...item, id: undefined }} />
+        </CapaEscolhivel>
+        <span className="mt-2 block text-detalhe text-suave">{nome}</span>
+      </button>
+    </li>
+  );
+}

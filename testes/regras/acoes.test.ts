@@ -85,16 +85,20 @@ test("nota zero é guardada como zero", async () => {
 });
 
 test.each([
-  [{ tipo: "livro" }, "Escolha se é filme, série ou jogo."],
-  [{ titulo: "   " }, "Escreva o título."],
-  [{ ano: "98" }, "O ano precisa ter 4 dígitos."],
-  [{ nota: "10,1" }, "A nota precisa ficar entre 0 e 10."],
-  [{ nota: "-1" }, "A nota precisa ficar entre 0 e 10."],
-  [{ nota: "ótimo" }, "A nota precisa ficar entre 0 e 10."],
-  [{ capaUrl: "javascript:alert(1)" }, "O link da capa precisa começar com http:// ou https://."],
-  [{ concluidoEm: "01/03/2024" }, "Data inválida."],
-])("recusa %j e não grava nada", async (campos, erro) => {
-  expect(await novo(campos)).toEqual({ erro });
+  [{ tipo: "livro" }, "Escolha se é filme, série ou jogo.", undefined],
+  [{ titulo: "   " }, "Escreva o título.", "titulo"],
+  [{ ano: "98" }, "O ano precisa ter 4 dígitos.", "ano"],
+  [{ nota: "10,1" }, "A nota precisa ficar entre 0 e 10.", "nota"],
+  [{ nota: "-1" }, "A nota precisa ficar entre 0 e 10.", "nota"],
+  [{ nota: "ótimo" }, "A nota precisa ficar entre 0 e 10.", "nota"],
+  [
+    { capaUrl: "javascript:alert(1)" },
+    "O link da capa precisa começar com http:// ou https://.",
+    "capaUrl",
+  ],
+  [{ concluidoEm: "01/03/2024" }, "Data inválida.", "concluidoEm"],
+])("recusa %j e não grava nada", async (campos, erro, campo) => {
+  expect(await novo(campos)).toEqual({ erro, campo });
   expect(await buscarItens()).toEqual([]);
 });
 
@@ -182,6 +186,7 @@ test("excluir um item tira das listas; excluir a lista mantém os itens", async 
 test("lista precisa de nome e de um filtro conhecido", async () => {
   expect(await criarLista(dados({ nome: " ", filtro: "tudo" }))).toEqual({
     erro: "Dê um nome para a lista.",
+    campo: "nome",
   });
   expect(await criarLista(dados({ nome: "X", filtro: "livros" }))).toEqual({
     erro: "Escolha o que entra na lista.",

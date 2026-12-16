@@ -3,7 +3,7 @@
 Este arquivo conta o que é o projeto, em que pé está, o que vem a seguir e por que cada decisão foi
 tomada. É atualizado no fim de cada etapa. Para instalar e rodar, veja o [README](README.md).
 
-Última atualização: 16/12/2026. Etapa atual: **4, Sistema visual** (desenho pronto, à espera de aprovação). As etapas 1 a 3 estão concluídas.
+Última atualização: 16/12/2026. Etapas 1 a 4 concluídas. A próxima é a **5, Adicionar e editar**.
 
 ## O que é
 
@@ -137,39 +137,45 @@ Conferido: a atualização rodou em um banco vazio, em um com dados e na coleç�
 cópia antiga foi restaurada na versão nova; o mesmo item não entra duas vezes sem aviso. Os vínculos foram
 testados com buscas simuladas, porque as chaves ainda não existem. São 78 testes de regras e 22 no navegador.
 
-### 4. Sistema visual (desenho à espera de aprovação)
+### 4. Sistema visual (concluída em 16/12/2026)
 
 A direção já está escolhida: capas geométricas dos anos 70, paleta Preto e areia, capas grandes e letras
-pequenas. Aqui ela vira regra. O arranjo das telas e o tamanho das capas não mudam.
+pequenas. Aqui ela virou regra. O arranjo das telas não mudou.
 
 **O que foi encontrado.** 9 tamanhos de letra, 3 de canto e 15 de espaço. O botão principal não
-reage ao mouse. No modo escuro, divisórias e fundos de destaque quase somem (contraste de 1,21 e 1,08).
+reagia ao mouse. No modo escuro, divisórias e fundos de destaque quase sumiam (contraste de 1,21 e 1,08).
 
 **Letras.** Seis tamanhos, em pixels. Caprasimo: 28 na faixa do topo, 22 em títulos e 18 em subtítulos. Libre Franklin: 16
 no que se digita, 14 em textos e botões, 13 em detalhes, com pesos 400 e 600. Nada aumenta em relação a hoje, com uma
-exceção: a nota sobre a capa na tier list passa de 12 para 13. O título dentro das estampas segue proporcional à capa.
+exceção: a nota sobre a capa na tier list passou de 12 para 13. Para não crescer, "Não classificados" usa Libre Franklin 14, e a
+letra do tier nos botões e na ficha é Caprasimo 14. O título dentro das estampas segue proporcional à capa.
 
-**Espaços.** 4, 8, 12, 16, 24, 32 e 48. Botões e campos têm 44 de altura.
+**Espaços.** 4, 8, 12, 16, 24, 32 e 48. Botões e campos têm 44 de altura. Com o espaço entre capas em 16, cada capa da coleção passou de 157 para
+160 de largura.
 
 **Cantos e molduras.** Canto de 2 em tudo. Moldura de 1 em campos e botões, de 2 em avisos, erros e no que está marcado,
 dupla de 3 na janela, na ficha e no quadro.
 
 **Cores.** As quatro da paleta ficam iguais, e cada uma tem uma função.
 
-- Marrom: ação principal. Nunca em texto, porque no escuro o contraste é de só 3,61.
+- Marrom: ação principal, marcas de seleção, régua da nota e capas de série. Nunca em texto, porque no escuro o contraste é de só 3,61.
 - Areia: faixa do topo e capas de filme. Nunca sozinha como contorno no claro, onde quase não aparece.
-- No escuro, a superfície vai de `#0d0c0b` para `#242322` e a linha, de `#1b1a19` para `#454341`.
+- No escuro, a superfície foi de `#0d0c0b` para `#242322` e a linha, de `#1b1a19` para `#454341`.
 - Erro não ganha vermelho: usa moldura forte e texto junto do campo. As cores do S ao F ficam só nas tier lists.
 
-**Estados.** Todo componente tem normal, mouse em cima, apertado, foco pelo teclado e desligado. Campo também tem erro;
+**Estados.** Todo componente tem normal, mouse em cima, apertado e foco pelo teclado; o que pode ser desligado mostra isso com traço pontilhado. Campo também tem erro;
 capa também tem escolhida. O foco é sempre um contorno de 2 a uma distância de 2. Movimento só em resposta à pessoa, em 150 ms.
 
-**No código.** Cada componente em um lugar só (botão, campo, aviso, janela, capa, selo), página interna `/sistema` com todos
-eles nos dois modos, aberta só no modo de desenvolvimento, e um teste que recusa medida fora da escala.
+**Erros de preenchimento.** Cada um aparece embaixo do seu campo, que recebe o foco, e some quando a pessoa corrige. Os balões
+padrão do navegador saíram.
 
-**Fica de fora.** Mudar o arranjo das telas, criar telas novas ou trocar a paleta.
+**No código.** Cada componente fica em um lugar só (botão, campo, aviso, janela, capa, selo). Com `npm run dev`, o endereço
+`/sistema` mostra todos eles, em todos os estados e nos dois modos; na versão final ele não existe. O teste
+`testes/regras/medidas.test.ts` recusa letra, espaço, canto, moldura ou cor fora do sistema, e outro mede o contraste.
 
-Pronta quando: as telas atuais usam só o que está nessa página, sem medida solta.
+**Ficou de fora.** Mudar o arranjo das telas, criar telas novas ou trocar a paleta.
+
+Conferido: as telas reais, medidas no navegador, só têm os seis tamanhos de letra. São 163 testes de regras e 29 no navegador.
 
 ### 5. Adicionar e editar
 
@@ -255,13 +261,13 @@ Pronta quando: os dois tipos funcionam em todas as telas que já existem.
 | 16/12/2026 | Rever ou rejogar não cria outro registro | Um item, uma nota, que pode mudar |
 | 16/12/2026 | Capas guardadas fora do banco e das cópias, por até 6 meses | É o limite dos termos do TMDB. A mesma regra vale para o IGDB |
 | 16/12/2026 | Ao editar, título igual ao de outro item não gera aviso | A pessoa já decidiu ao adicionar; repetir a pergunta atrapalharia |
+| 16/12/2026 | Erros sem vermelho: moldura forte e texto junto do campo | A paleta fica com as quatro cores |
+| 16/12/2026 | Medida nova só entra pelo sistema visual | Um teste recusa o que estiver fora, para as telas não se afastarem de novo |
 | 16/12/2026 | Nome: Créditos Finais | O que aparece quando um filme, série ou jogo termina |
 
 ## Decisões em aberto
 
-| Pergunta | Etapa | Sugestão |
-| --- | --- | --- |
-| Mostrar erros em vermelho? | 4 | Não: moldura forte e texto bastam, e a paleta fica com as quatro cores |
+Nenhuma no momento.
 
 ## Mapa do código
 
@@ -270,7 +276,8 @@ Next.js 16, React 19, TypeScript, Tailwind 4, SQLite com Drizzle e dnd-kit para 
 | Onde | O que tem |
 | --- | --- |
 | `src/app/` | Páginas, estilos globais, ações que gravam no banco (`acoes.ts`) e as rotas de busca e de capas (`api/`) |
-| `src/components/` | Telas e peças: coleção, ficha, formulário, quadro da tier list, capa |
+| `src/components/` | Telas (coleção, ficha, formulário, quadro) e as peças do sistema visual (`botao`, `campo`, `aviso`, `janela`, `capa`, `selo`) |
+| `src/app/globals.css` | As cores e medidas do sistema visual |
 | `src/lib/` | Regras (`dominio.ts`, `quadro.ts`, `repetidos.ts`), integrações (`tmdb.ts`, `igdb.ts`) e capas (`capas.ts`) |
 | `src/db/` | Estrutura do banco (`schema.ts`) e leituras (`consultas.ts`) |
 | `drizzle/` | Migrações, aplicadas sozinhas quando o app abre |
@@ -314,3 +321,6 @@ Nada aqui está prometido. Entra em uma etapa só se for combinado.
 - **16/12/2026.** Etapa 3 concluída: origem e datas dos itens, aviso de repetido, capas guardadas no computador e
   cópia automática antes de atualizar o banco. Os testes acharam um erro antigo, já corrigido: uma capa que
   falhava cedo demais deixava uma imagem quebrada no lugar da estampa.
+- **16/12/2026.** Etapa 4 concluída: medidas e cores com regra, componentes únicos, página interna `/sistema` e erros junto
+  de cada campo. Os testes acharam um defeito no foco do teclado, que começava quase invisível e levava um instante para
+  aparecer; já corrigido.

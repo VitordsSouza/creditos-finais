@@ -108,7 +108,7 @@ export function Capa({
   const endereco = enderecos.find((e) => !falharam.includes(e));
   const { fundo, estampa } = COR[item.tipo];
   const nota = comNota && item.nota !== null && (
-    <span className="absolute right-0 bottom-0 z-1 rounded-tl-[2px] bg-fundo px-1 text-xs font-bold text-texto tabular-nums">
+    <span className="absolute right-0 bottom-0 z-1 rounded-tl-canto bg-fundo px-1 text-detalhe font-semibold text-texto tabular-nums">
       {formatarNota(item.nota)}
     </span>
   );
@@ -126,7 +126,7 @@ export function Capa({
           draggable={false}
           loading="lazy"
           onError={() => setFalharam((antes) => [...antes, endereco])}
-          className="aspect-2/3 w-full rounded-[2px] bg-superficie object-cover"
+          className="aspect-2/3 w-full rounded-canto bg-superficie object-cover"
         />
         {nota}
       </span>
@@ -135,7 +135,7 @@ export function Capa({
 
   return (
     <span
-      className={`lombada @container relative block aspect-2/3 w-full overflow-hidden rounded-[2px] ${fundo}`}
+      className={`lombada @container relative block aspect-2/3 w-full overflow-hidden rounded-canto ${fundo}`}
     >
       <Estampa titulo={item.titulo} cores={estampa} />
       <span
@@ -149,38 +149,27 @@ export function Capa({
   );
 }
 
-/** Selo de jogo completado, no estilo dos adesivos de prateleira. */
-export function Selo100() {
-  const pontas = Array.from({ length: 32 }, (_, i) => {
-    const raio = i % 2 ? 41 : 48;
-    const angulo = (i * Math.PI) / 16;
-    return `${(50 + raio * Math.cos(angulo)).toFixed(1)},${(50 + raio * Math.sin(angulo)).toFixed(1)}`;
-  }).join(" ");
-
+/**
+ * Moldura de uma capa que dá para escolher. Vai dentro do elemento clicável, que leva a classe
+ * "group". A escolhida não sobe com o mouse: já está marcada.
+ */
+export function CapaEscolhivel({
+  escolhida,
+  children,
+}: {
+  /** "computador": marcada só quando a ficha está ao lado, sem ninguém ter escolhido ainda. */
+  escolhida: boolean | "computador";
+  children: React.ReactNode;
+}) {
   return (
-    <svg
-      viewBox="0 0 100 100"
-      role="img"
-      aria-label="Completado 100%"
-      className="size-13 -rotate-12"
+    <span
+      className={`relative block rounded-canto transition-transform ${
+        escolhida === true
+          ? "marcada"
+          : `group-sobre:-translate-y-1 group-apertado:translate-y-0 ${escolhida ? "lg:marcada" : ""}`
+      }`}
     >
-      <polygon
-        points={pontas}
-        fill="var(--secundaria)"
-        stroke="var(--fundo)"
-        strokeWidth={4}
-        strokeLinejoin="round"
-      />
-      <text
-        x={50}
-        y={59}
-        textAnchor="middle"
-        fontSize={27}
-        fill="var(--sobre-secundaria)"
-        className="titulo"
-      >
-        100%
-      </text>
-    </svg>
+      {children}
+    </span>
   );
 }

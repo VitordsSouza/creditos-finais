@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Tier list" };
 
 export default function PaginaLista({ params }: PageProps<"/tier-lists/[id]">) {
   return (
-    <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+    <main className="pagina py-8">
       <Suspense fallback={<p className="text-suave">Carregando a tier list…</p>}>
         <Conteudo params={params} />
       </Suspense>

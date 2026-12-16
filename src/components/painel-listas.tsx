@@ -1,18 +1,21 @@
 "use client";
 
-import Link from "next/link";
 import { useState, useTransition } from "react";
 import { criarLista } from "@/app/acoes";
 import type { ResumoLista } from "@/db/consultas";
-import { COR_TIER, FILTROS, NOME_FILTRO, TIERS, type Tipo } from "@/lib/dominio";
+import { FILTROS, NOME_FILTRO } from "@/lib/dominio";
+import { Aviso } from "./aviso";
+import { Botao } from "./botao";
+import { Entrada, focarCampo, primeiroErro, Selecao, type ErroDeCampo } from "./campo";
 import { Janela } from "./janela";
+import { MiniaturaDaLista } from "./miniatura-da-lista";
 
 export function PainelListas({ listas }: { listas: ResumoLista[] }) {
   const [criando, setCriando] = useState(false);
 
   return (
-    <aside id="tier-lists" aria-labelledby="titulo-listas" className="scroll-mt-24">
-      <h2 id="titulo-listas" className="titulo text-lg">
+    <aside id="tier-lists" aria-labelledby="titulo-listas" className="scroll-mt-topo">
+      <h2 id="titulo-listas" className="titulo text-subtitulo">
         Tier lists
       </h2>
       {listas.length === 0 ? (
@@ -23,115 +26,72 @@ export function PainelListas({ listas }: { listas: ResumoLista[] }) {
         <ul className="mt-2 divide-y divide-linha">
           {listas.map((lista) => (
             <li key={lista.id}>
-              <MiniaturaLista lista={lista} />
+              <MiniaturaDaLista lista={lista} />
             </li>
           ))}
         </ul>
       )}
-      <button
-        type="button"
-        onClick={() => setCriando(true)}
-        className="botao mt-4 w-full border border-suave hover:bg-superficie"
-      >
+      <Botao onClick={() => setCriando(true)} className="mt-4 w-full">
         Nova tier list
-      </button>
+      </Botao>
       {criando && <NovaLista aoFechar={() => setCriando(false)} />}
     </aside>
   );
 }
 
-// As mesmas cores das capas sem imagem.
-const COR_TIPO: Record<Tipo, string> = {
-  filme: "bg-destaque",
-  serie: "bg-secundaria",
-  jogo: "bg-texto",
-};
-
-/** O quadro em miniatura: cada bloquinho é um item, na cor do seu tipo. */
-function MiniaturaLista({ lista }: { lista: ResumoLista }) {
-  const feitos = TIERS.reduce((soma, t) => soma + lista.porTier[t].length, 0);
-
-  return (
-    <Link href={`/tier-lists/${lista.id}`} className="group flex items-center gap-4 py-4">
-      <span aria-hidden className="grid w-28 shrink-0 gap-px overflow-hidden rounded-[2px]">
-        {TIERS.map((t) => (
-          <span key={t} className="flex h-3.5 bg-superficie">
-            <span className="w-4 shrink-0" style={{ background: COR_TIER[t] }} />
-            <span className="flex items-center gap-px overflow-hidden px-0.5">
-              {lista.porTier[t].map((i) => (
-                <span
-                  key={i.id}
-                  className={`h-2.5 w-2 shrink-0 ring-1 ring-texto/40 ring-inset ${COR_TIPO[i.tipo]}`}
-                />
-              ))}
-            </span>
-          </span>
-        ))}
-      </span>
-      <span className="min-w-0">
-        <span className="block leading-snug font-bold break-words underline-offset-4 group-hover:underline">
-          {lista.nome}
-        </span>
-        <span className="mt-0.5 block text-[0.8125rem] text-suave">
-          {feitos} de {lista.total} classificados
-        </span>
-      </span>
-    </Link>
-  );
-}
-
 function NovaLista({ aoFechar }: { aoFechar: () => void }) {
-  const [erro, setErro] = useState<string>();
+  const [erro, setErro] = useState<ErroDeCampo>();
   const [salvando, iniciar] = useTransition();
 
   return (
     <Janela titulo="Nova tier list" aoFechar={aoFechar}>
       <form
-        className="grid gap-5"
+        noValidate
+        onChange={(e) => {
+          if (e.target.name === erro?.campo) setErro(undefined);
+        }}
+        className="grid gap-6"
         onSubmit={(e) => {
           e.preventDefault();
-          const dados = new FormData(e.currentTarget);
+          const formulario = e.currentTarget;
+          const recusado = primeiroErro(formulario);
+          setErro(recusado);
+          if (recusado) return focarCampo(formulario, recusado.campo);
+          const dados = new FormData(formulario);
           iniciar(async () => {
             // Quando dá certo, a ação redireciona para a lista criada.
             const resultado = await criarLista(dados);
-            if (resultado?.erro) setErro(resultado.erro);
+            if (resultado?.erro) setErro({ campo: resultado.campo, texto: resultado.erro });
             else aoFechar();
           });
         }}
       >
-        <label className="grid gap-1.5 font-semibold">
-          Nome
-          <input
-            name="nome"
-            required
-            data-foco
-            autoComplete="off"
-            placeholder="Jogos que fiz 100%"
-            className="campo font-normal"
-          />
-        </label>
-        <label className="grid gap-1.5 font-semibold">
-          O que entra
-          <select name="filtro" className="campo font-normal">
-            {FILTROS.map((f) => (
-              <option key={f} value={f}>
-                {NOME_FILTRO[f]}
-              </option>
-            ))}
-          </select>
-        </label>
-        {erro && (
-          <p role="alert" className="rounded border-2 border-texto px-3 py-2 font-semibold">
-            {erro}
-          </p>
-        )}
-        <button
+        <Entrada
+          rotulo="Nome"
+          erro={erro?.campo === "nome" ? erro.texto : undefined}
+          name="nome"
+          required
+          data-erro="Dê um nome para a lista."
+          data-foco
+          autoComplete="off"
+          placeholder="Jogos que fiz 100%"
+        />
+        <Selecao rotulo="O que entra" name="filtro">
+          {FILTROS.map((f) => (
+            <option key={f} value={f}>
+              {NOME_FILTRO[f]}
+            </option>
+          ))}
+        </Selecao>
+        {erro && erro.campo !== "nome" && <Aviso className="font-semibold">{erro.texto}</Aviso>}
+        <Botao
+          variante="principal"
           type="submit"
           disabled={salvando}
-          className="botao justify-self-start bg-secundaria text-sobre-secundaria"
+          className="justify-self-start"
         >
           Criar tier list
-        </button>
+        </Botao>
       </form>
     </Janela>
   );

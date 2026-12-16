@@ -1,11 +1,12 @@
 import { Suspense } from "react";
 import { Colecao } from "@/components/colecao";
+import { Faixa } from "@/components/faixa";
 import { PainelListas } from "@/components/painel-listas";
 import { buscarItens, buscarListas } from "@/db/consultas";
 
 export default function Inicio() {
   return (
-    <Suspense fallback={<div className="h-42 bg-destaque" />}>
+    <Suspense fallback={<Faixa>Carregando…</Faixa>}>
       <Conteudo />
     </Suspense>
   );

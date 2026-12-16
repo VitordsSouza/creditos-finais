@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { Achado, RespostaBusca } from "@/lib/busca";
 import type { Tipo } from "@/lib/dominio";
+import { Entrada } from "./campo";
 import { Capa } from "./capa";
 
 const ESPERA = 350;
@@ -12,11 +13,13 @@ const FONTE: Record<Tipo, string> = { filme: "TMDB", serie: "TMDB", jogo: "IGDB"
 export function CampoTitulo({
   tipo,
   valor,
+  erro: erroDoCampo,
   aoMudar,
   aoEscolher,
 }: {
   tipo: Tipo;
   valor: string;
+  erro?: string;
   aoMudar: (titulo: string) => void;
   aoEscolher: (achado: Achado) => void;
 }) {
@@ -106,36 +109,35 @@ export function CampoTitulo({
 
   return (
     <div ref={caixa}>
-      <label className="grid gap-1.5 font-semibold">
-        Título
-        <input
-          name="titulo"
-          value={valor}
-          onChange={(e) => {
-            aoMudar(e.target.value);
-            setDigitado(e.target.value);
-          }}
-          onFocus={() => setFechada(undefined)}
-          onBlur={() => setFechada(chave)}
-          onKeyDown={aoTeclar}
-          required
-          data-foco
-          autoComplete="off"
-          role="combobox"
-          aria-autocomplete="list"
-          aria-expanded={aberta}
-          aria-controls={`${id}-lista`}
-          aria-activedescendant={aberta && ativo >= 0 ? `${id}-${ativo}` : undefined}
-          className="campo font-normal"
-        />
-      </label>
+      <Entrada
+        rotulo="Título"
+        erro={erroDoCampo}
+        name="titulo"
+        value={valor}
+        onChange={(e) => {
+          aoMudar(e.target.value);
+          setDigitado(e.target.value);
+        }}
+        onFocus={() => setFechada(undefined)}
+        onBlur={() => setFechada(chave)}
+        onKeyDown={aoTeclar}
+        required
+        data-erro="Escreva o título."
+        data-foco
+        autoComplete="off"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded={aberta}
+        aria-controls={`${id}-lista`}
+        aria-activedescendant={aberta && ativo >= 0 ? `${id}-${ativo}` : undefined}
+      />
 
       {aberta && (
         <ul
           id={`${id}-lista`}
           role="listbox"
           aria-label={`Sugestões do ${FONTE[tipo]}`}
-          className="absolute inset-x-0 top-full z-10 mt-1 max-h-80 overflow-y-auto rounded-[2px] border-2 border-texto bg-fundo"
+          className="absolute inset-x-0 top-full z-10 mt-1 max-h-80 overflow-y-auto rounded-canto border-2 border-texto bg-fundo"
         >
           {achados.map((a, i) => (
             <li
@@ -146,7 +148,7 @@ export function CampoTitulo({
               // Segura o foco no campo, para o toque não fechar a lista antes da escolha.
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => escolher(a)}
-              className="flex cursor-pointer items-center gap-3 p-2 hover:bg-superficie aria-selected:bg-superficie"
+              className="flex cursor-pointer items-center gap-3 p-2 transition-colors aria-selected:bg-superficie sobre:bg-superficie apertado:bg-linha"
             >
               <span aria-hidden className="w-11 shrink-0">
                 <Capa
@@ -155,8 +157,8 @@ export function CampoTitulo({
                 />
               </span>
               <span className="min-w-0">
-                <span className="block leading-snug font-semibold break-words">{a.titulo}</span>
-                <span className="block text-sm text-suave">
+                <span className="block font-semibold break-words">{a.titulo}</span>
+                <span className="block text-detalhe text-suave">
                   {[a.ano, a.original].filter(Boolean).join(", ")}
                 </span>
               </span>
@@ -165,7 +167,7 @@ export function CampoTitulo({
         </ul>
       )}
 
-      <p role="status" className="mt-1.5 text-sm text-suave empty:hidden">
+      <p role="status" className="mt-1 text-detalhe text-suave empty:hidden">
         {aviso}
       </p>
     </div>

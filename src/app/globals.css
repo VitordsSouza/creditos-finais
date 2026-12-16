@@ -9,8 +9,17 @@
   --sobre-destaque: var(--escura);
   --sobre-secundaria: var(--clara);
 
+  /* O botão principal com o mouse em cima e apertado. */
+  --secundaria-sobre: color-mix(in oklab, var(--escura) 18%, var(--secundaria));
+  --secundaria-apertada: color-mix(in oklab, var(--escura) 30%, var(--secundaria));
+
   /* A cor clara da paleta com um tom de papel envelhecido. Suba ou desça os 10% para mudar o efeito. */
   --papel: color-mix(in oklab, var(--clara), #dca45c 10%);
+}
+
+/* O modo vale para qualquer elemento, não só para a página: /sistema mostra os dois lado a lado. */
+:root,
+[data-modo="claro"] {
   --fundo: var(--papel);
   --texto: var(--escura);
   --superficie: color-mix(in oklab, var(--texto) 6%, var(--fundo));
@@ -20,20 +29,58 @@
   color-scheme: light;
 }
 
-:root[data-modo="escuro"] {
+[data-modo="escuro"] {
   --fundo: var(--escura);
   --texto: var(--papel);
-  --superficie: color-mix(in oklab, var(--texto) 17%, var(--fundo));
-  --linha: color-mix(in oklab, var(--texto) 24%, var(--fundo));
+  --superficie: color-mix(in oklab, var(--texto) 28%, var(--fundo));
+  --linha: color-mix(in oklab, var(--texto) 42%, var(--fundo));
+  --suave: color-mix(in oklab, var(--texto) 70%, var(--fundo));
   --grao: 0.05;
   color-scheme: dark;
 }
 
+/*
+ * As medidas do sistema visual. As escalas de letra e de canto do Tailwind saem, para só existirem
+ * estas. Espaços: 1, 2, 3, 4, 6, 8 e 12 (de 4 a 48 pixels). testes/regras/medidas.test.ts confere.
+ */
+@theme {
+  --text-*: initial;
+  --text-faixa: 1.75rem;
+  --text-faixa--line-height: 1.2;
+  --text-titulo: 1.375rem;
+  --text-titulo--line-height: 1.2;
+  --text-subtitulo: 1.125rem;
+  --text-subtitulo--line-height: 1.2;
+  --text-entrada: 1rem;
+  --text-entrada--line-height: 1.5;
+  --text-corpo: 0.875rem;
+  --text-corpo--line-height: 1.5;
+  --text-detalhe: 0.8125rem;
+  --text-detalhe--line-height: 1.5;
+
+  --font-weight-*: initial;
+  --font-weight-normal: 400;
+  --font-weight-semibold: 600;
+
+  --radius-*: initial;
+  --radius-canto: 2px;
+
+  --default-transition-duration: 150ms;
+
+  /* Onde começa a área livre abaixo do cabeçalho fixo, e quanto a ficha ocupa em tela estreita. */
+  --spacing-topo: calc(4rem + 3px + 1rem);
+  --spacing-gaveta: 22rem;
+}
+
 @theme inline {
+  --color-*: initial;
   --color-destaque: var(--destaque);
   --color-secundaria: var(--secundaria);
+  --color-secundaria-sobre: var(--secundaria-sobre);
+  --color-secundaria-apertada: var(--secundaria-apertada);
   --color-sobre-destaque: var(--sobre-destaque);
   --color-sobre-secundaria: var(--sobre-secundaria);
+  --color-escura: var(--escura);
   --color-fundo: var(--fundo);
   --color-texto: var(--texto);
   --color-superficie: var(--superficie);
@@ -42,12 +89,17 @@
   --font-sans: var(--font-franklin), system-ui, sans-serif;
 }
 
+/* Mouse em cima e apertado. O data-estado deixa /sistema mostrar cada estado parado. */
+@custom-variant sobre (&:is(:hover, [data-estado="sobre"]):not(:disabled));
+@custom-variant apertado (&:is(:active, [data-estado="apertado"]):not(:disabled));
+
 @layer base {
   body {
     background: var(--fundo);
     color: var(--texto);
     font-family: var(--font-sans);
-    font-size: 0.9375rem;
+    font-size: var(--text-corpo);
+    line-height: var(--text-corpo--line-height);
   }
 
   /* Grão de papel impresso sobre a página toda. */
@@ -68,8 +120,14 @@
     cursor: pointer;
   }
 
-  :focus-visible {
-    outline: 2px solid currentColor;
+  /* A cor já fica pronta em tudo, para o foco aparecer na hora, sem transição de cor. */
+  * {
+    outline-color: var(--texto);
+  }
+
+  :focus-visible,
+  [data-estado="foco"] {
+    outline: 2px solid var(--texto);
     outline-offset: 2px;
   }
 
@@ -106,31 +164,28 @@
   }
 }
 
-@utility botao {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 2.75rem;
-  padding-inline: 1.125rem;
-  border-radius: 2px;
-  font-size: 0.875rem;
-  font-weight: 600;
-  white-space: nowrap;
-  &:disabled {
-    opacity: 0.6;
-    cursor: default;
+/* A largura e as margens laterais de toda página. */
+@utility pagina {
+  margin-inline: auto;
+  max-width: 80rem;
+  padding-inline: 1rem;
+  @variant sm {
+    padding-inline: 1.5rem;
   }
 }
 
-@utility campo {
-  width: 100%;
-  min-height: 2.75rem;
-  padding: 0.5rem 0.75rem;
-  border-radius: 2px;
-  font-size: 1rem;
-  border: 1px solid var(--suave);
-  background: var(--fundo);
-  color: var(--texto);
+/* Moldura dupla: janela, ficha e quadro. */
+@utility moldura {
+  border: 3px double var(--texto);
+  border-radius: var(--radius-canto);
+}
+
+/* Moldura forte em volta do que foi escolhido, sem mudar o tamanho de nada. */
+@utility marcada {
+  border-radius: var(--radius-canto);
+  box-shadow:
+    0 0 0 2px var(--fundo),
+    0 0 0 4px var(--texto);
 }
 
 @media (prefers-reduced-motion: reduce) {

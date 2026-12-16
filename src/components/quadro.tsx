@@ -22,11 +22,10 @@ import {
   useSortable,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { excluirLista, salvarPosicoes } from "@/app/acoes";
 import type { Item, Lista } from "@/db/schema";
-import { COR_TIER, NOME_FILTRO, TIERS, type Posicoes } from "@/lib/dominio";
+import { NOME_FILTRO, TIERS, type Posicoes } from "@/lib/dominio";
 import {
   areaDe,
   deslocar,
@@ -37,7 +36,13 @@ import {
   type Area,
   type Estado,
 } from "@/lib/quadro";
-import { Capa } from "./capa";
+import { Aviso } from "./aviso";
+import { Botao, BotaoLink } from "./botao";
+import { Capa, CapaEscolhivel } from "./capa";
+import { BotaoTier, SeloTier } from "./selo";
+
+// O mesmo tempo dos outros movimentos do app, em milissegundos.
+const MOVIMENTO = 150;
 
 // Com o mouse vale a faixa sob o cursor; dentro dela, a capa mais próxima. No teclado, o centro.
 const detectarColisao: CollisionDetection = (args) => {
@@ -149,36 +154,28 @@ export function Quadro({
 
   return (
     <>
-      <Link
-        href="/"
-        className="inline-flex min-h-11 items-center font-medium text-suave underline-offset-4 hover:underline"
-      >
+      <BotaoLink variante="link" href="/">
         Voltar para a coleção
-      </Link>
+      </BotaoLink>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="titulo text-2xl leading-tight break-words">{lista.nome}</h1>
-          <p className="mt-0.5 text-suave">{NOME_FILTRO[lista.filtro]}</p>
+          <h1 className="titulo text-titulo break-words">{lista.nome}</h1>
+          <p className="mt-1 text-suave">{NOME_FILTRO[lista.filtro]}</p>
         </div>
-        <button
-          type="button"
+        <Botao
           disabled={ocupado}
           onClick={() =>
             confirmando ? iniciar(() => excluirLista(lista.id)) : setConfirmando(true)
           }
-          className="botao border border-suave"
         >
           {confirmando ? "Confirmar exclusão" : "Excluir lista"}
-        </button>
+        </Botao>
       </div>
 
       {erro && (
-        <p
-          role="alert"
-          className="mb-4 rounded-[2px] border-2 border-texto px-3 py-2 font-semibold"
-        >
+        <Aviso className="mb-4 font-semibold">
           A última mudança não foi salva. Confira se o servidor está rodando e mova o item de novo.
-        </p>
+        </Aviso>
       )}
 
       <DndContext
@@ -197,14 +194,11 @@ export function Quadro({
         }}
       >
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-          <div className="grid gap-0.5 rounded-[3px] border-3 border-double border-texto bg-linha p-0.5">
+          <div className="moldura grid gap-px bg-linha p-px">
             {TIERS.map((t) => (
-              <section key={t} aria-label={`Tier ${t}`} className="flex gap-0.5">
-                <h2
-                  className="titulo grid w-14 shrink-0 place-items-center rounded-[3px] text-xl text-black sm:w-20"
-                  style={{ background: COR_TIER[t] }}
-                >
-                  {t}
+              <section key={t} aria-label={`Tier ${t}`} className="flex gap-px">
+                <h2 className="w-14 shrink-0 sm:w-20">
+                  <SeloTier tier={t} tamanho="faixa" />
                 </h2>
                 {area(t)}
               </section>
@@ -214,10 +208,10 @@ export function Quadro({
           {/* Sempre à vista: ao lado no desktop, presa embaixo no celular. */}
           <section
             aria-labelledby="titulo-fila"
-            className="sticky bottom-0 z-10 -mx-4 border-t-3 border-double border-texto bg-fundo sm:-mx-6 lg:top-21 lg:bottom-auto lg:mx-0 lg:rounded-[3px] lg:border-3"
+            className="sticky bottom-0 z-10 -mx-4 moldura bg-fundo max-lg:border-x-0 max-lg:border-b-0 sm:-mx-6 lg:top-topo lg:bottom-auto lg:mx-0"
           >
-            <div className="p-3 sm:p-5">
-              <h2 id="titulo-fila" className="titulo text-base">
+            <div className="p-3 sm:p-4">
+              <h2 id="titulo-fila" className="font-semibold">
                 Não classificados
               </h2>
               {itens.length === 0 && (
@@ -229,55 +223,40 @@ export function Quadro({
 
               {itemMarcado && areaMarcada ? (
                 <div className="mt-3" role="group" aria-label={`Mover ${itemMarcado.titulo}`}>
-                  <p className="truncate text-sm">
-                    Mover <strong>{itemMarcado.titulo}</strong> para
+                  <p className="truncate">
+                    Mover <strong className="font-semibold">{itemMarcado.titulo}</strong> para
                   </p>
-                  <div className="mt-1.5 grid grid-cols-7 gap-1">
+                  <div className="mt-2 grid grid-cols-7 gap-1">
                     {TIERS.map((t) => (
-                      <button
+                      <BotaoTier
                         key={t}
-                        type="button"
-                        aria-label={`Tier ${t}`}
-                        aria-pressed={areaMarcada === t}
+                        tier={t}
+                        ligado={areaMarcada === t}
                         onClick={() => enviar(itemMarcado.id, t)}
-                        className="titulo grid h-11 place-items-center rounded-[3px] text-black aria-pressed:ring-3 aria-pressed:ring-texto aria-pressed:ring-inset"
-                        style={{ background: COR_TIER[t] }}
-                      >
-                        {t}
-                      </button>
+                      />
                     ))}
                   </div>
                   {areaMarcada !== "fila" && (
                     <div className="mt-2 flex flex-wrap gap-2">
-                      <button
-                        type="button"
+                      <Botao
                         disabled={estado[areaMarcada][0] === itemMarcado.id}
                         onClick={() => aoDeslocar(itemMarcado.id, -1)}
-                        className="botao border border-suave"
                       >
                         Antes
-                      </button>
-                      <button
-                        type="button"
+                      </Botao>
+                      <Botao
                         disabled={estado[areaMarcada].at(-1) === itemMarcado.id}
                         onClick={() => aoDeslocar(itemMarcado.id, 1)}
-                        className="botao border border-suave"
                       >
                         Depois
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => enviar(itemMarcado.id, "fila")}
-                        className="botao border border-suave"
-                      >
-                        Tirar
-                      </button>
+                      </Botao>
+                      <Botao onClick={() => enviar(itemMarcado.id, "fila")}>Tirar</Botao>
                     </div>
                   )}
                 </div>
               ) : (
                 itens.length > 0 && (
-                  <p className="mt-2 text-sm text-suave">
+                  <p className="mt-2 text-detalhe text-suave">
                     Arraste uma capa, ou toque nela para escolher o tier.
                     <span className="max-lg:hidden"> No teclado, use a letra do tier.</span>
                   </p>
@@ -287,7 +266,7 @@ export function Quadro({
           </section>
         </div>
 
-        <DragOverlay>
+        <DragOverlay dropAnimation={{ duration: MOVIMENTO }}>
           {arrastando !== null && (
             <div className="rotate-3 shadow-xl">
               <Miniatura item={porId.get(arrastando)!} />
@@ -317,7 +296,7 @@ function AreaDeCapas({
     <SortableContext id={id} items={itens.map((i) => i.id)} strategy={rectSortingStrategy}>
       <ul
         ref={setNodeRef}
-        className={`flex min-w-0 flex-1 content-start gap-1 rounded-[2px] bg-superficie p-1 sm:min-h-26 ${
+        className={`flex min-w-0 flex-1 content-start gap-1 rounded-canto bg-superficie p-1 sm:min-h-26 ${
           id === "fila" && itens.length === 0 ? "min-h-11" : "min-h-23"
         } ${id === "fila" ? "overflow-x-auto lg:flex-wrap lg:overflow-visible" : "flex-wrap"}`}
       >
@@ -348,6 +327,7 @@ function CapaArrastavel({
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: item.id,
+    transition: { duration: MOVIMENTO, easing: "ease" },
   });
   return (
     <li
@@ -368,11 +348,11 @@ function CapaArrastavel({
           listeners?.onKeyDown?.(e);
           aoTeclar(e, item.id);
         }}
-        className={`cursor-grab touch-manipulation rounded-[3px] select-none focus:outline-none ${
-          marcada ? "ring-2 ring-texto ring-offset-2 ring-offset-fundo" : ""
-        }`}
+        className="group cursor-grab touch-manipulation rounded-canto select-none"
       >
-        <Miniatura item={item} />
+        <CapaEscolhivel escolhida={marcada}>
+          <Miniatura item={item} />
+        </CapaEscolhivel>
       </div>
     </li>
   );
