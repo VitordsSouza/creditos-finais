@@ -3,7 +3,7 @@
 Este arquivo conta o que é o projeto, em que pé está, o que vem a seguir e por que cada decisão foi
 tomada. É atualizado no fim de cada etapa. Para instalar e rodar, veja o [README](README.md).
 
-Última atualização: 16/12/2026. Etapa atual: **2, Base técnica** (a combinar). A etapa 1 está concluída.
+Última atualização: 16/12/2026. Próxima etapa: **3, Modelo de dados** (a combinar). As etapas 1 e 2 estão concluídas.
 
 ## O que é
 
@@ -38,13 +38,13 @@ pela sua etapa do plano.
 
 Pontos fracos conhecidos da base:
 
-- **Sem histórico de versões.** Não há git; as versões antigas do visual estão em `propostas/`.
-- **Sem testes automáticos.** Toda conferência até aqui foi manual.
 - **O item não guarda de onde veio.** O código do TMDB ou do IGDB é descartado ao salvar. Sem ele não dá
   para evitar repetidos com segurança nem ligar um jogo à Steam.
-- **Aberto na rede local.** O servidor aceita conexões da rede e não tem senha. Se o firewall do Windows
-  deixar passar, qualquer aparelho no mesmo Wi-Fi pode abrir e editar a coleção.
-- **Sem cópia de segurança automática.** Tudo está em um arquivo só, `data/ranking.db`.
+- **A cópia de segurança é manual** e fica no mesmo computador. Se o disco falhar, as duas se perdem.
+- **Falha ao criar uma tier list perde o nome digitado.** Se o app estiver fechado na hora, a tela de erro
+  toma o lugar do formulário. O cadastro de itens não tem esse problema.
+- **Alerta conhecido nas ferramentas.** O `npm audit` acusa 4 avisos moderados no `drizzle-kit`, usado só para
+  criar migrações. O app em si não tem nenhum.
 - **As capas ficam nos sites de origem.** Sem internet, ou se o endereço mudar, a imagem não aparece.
 
 ## Como trabalhamos
@@ -91,17 +91,14 @@ de exemplo e pode ser refeito à vontade.
 Definiu quem usa, onde usa, o que entra na primeira versão e o nome. O resultado está em
 [Decisões tomadas](#decisões-tomadas).
 
-### 2. Base técnica
+### 2. Base técnica (concluída em 16/12/2026)
 
-- Git com um primeiro registro do estado atual. `propostas/` deixa de ser necessária.
-- Testes automáticos das regras (notas, filtros, posições) e dos caminhos principais: adicionar, editar,
-  classificar.
-- Cópia de segurança do banco com um comando, e o caminho de volta testado.
-- Acesso restrito ao próprio computador.
-- Instalação do zero em uma pasta limpa, seguindo só o README, já que cada pessoa vai fazer a sua.
-- Telas de erro e ícone do site.
-
-Pronta quando: um comando confere tudo, e um banco apagado de propósito volta pela cópia.
+- Histórico no git, só neste computador.
+- `npm run conferir` roda tudo: tipos, lint, formatação, 41 testes de regras e 15 no navegador.
+- `npm run copia` e `npm run restaurar`, testados com o app aberto e com o banco apagado.
+- O servidor só aceita conexões deste computador.
+- Instalação testada em uma pasta limpa, só com o README. Ela falhava sem o Visual Studio; corrigido.
+- Tela de erro com caminho de volta e ícone próprio.
 
 ### 3. Modelo de dados
 
@@ -155,6 +152,7 @@ Pronta quando: a ficha responde o que se quer saber sem abrir o formulário de e
 
 - Rever o arraste e os atalhos de teclado com listas grandes.
 - Renomear lista e mudar o que entra nela.
+- Não perder o nome digitado quando criar a lista falhar.
 - Classificar listas longas com conforto.
 - Exportar como imagem para compartilhar.
 
@@ -200,6 +198,8 @@ Pronta quando: os dois tipos funcionam em todas as telas que já existem.
 | 16/12/2026 | Compartilhar é cada pessoa rodar a sua cópia | Sem login nem hospedagem; a coleção de cada um fica com ele |
 | 16/12/2026 | Só no computador, por enquanto | Mais simples e seguro. Liberar o celular depois exige senha |
 | 16/12/2026 | Primeira versão com filmes, séries, jogos e Steam (etapas 1 a 10) | Livros e HQs entram depois da entrega |
+| 16/12/2026 | Testes sempre em um banco separado e sem as chaves | Nunca tocam na coleção nem gastam a cota de ninguém |
+| 16/12/2026 | Scripts de instalação das dependências desligados (`.npmrc`) | Sem isso a instalação exigia o Visual Studio |
 | 16/12/2026 | Nome: Créditos Finais | O que aparece quando um filme, série ou jogo termina |
 
 ## Decisões em aberto
@@ -218,20 +218,28 @@ Next.js 16, React 19, TypeScript, Tailwind 4, SQLite com Drizzle e dnd-kit para 
 | --- | --- |
 | `src/app/` | Páginas, estilos globais, ações que gravam no banco (`acoes.ts`) e a rota de busca (`api/buscar`) |
 | `src/components/` | Telas e peças: coleção, ficha, formulário, quadro da tier list, capa |
-| `src/lib/` | Regras do domínio (`dominio.ts`) e integrações (`tmdb.ts`, `igdb.ts`) |
+| `src/lib/` | Regras do domínio (`dominio.ts`, `quadro.ts`) e integrações (`tmdb.ts`, `igdb.ts`) |
 | `src/db/` | Estrutura do banco (`schema.ts`) e leituras (`consultas.ts`) |
 | `drizzle/` | Migrações, aplicadas sozinhas quando o app abre |
 | `data/` | O banco de dados. Pessoal, nunca compartilhar |
-| `propostas/` | Versões anteriores do visual, compactadas |
+| `backups/` | Cópias de segurança do banco. Pessoais também |
+| `scripts/` | Cópia e restauração do banco |
+| `testes/` | `regras/`, rápidos e sem navegador, e `navegador/`, com o app de verdade |
 
 Os nomes no código estão em português. Antes de mexer no Next.js, leia o `AGENTS.md`: esta versão mudou
 bastante.
 
 ## Antes de compartilhar a pasta
 
-Estes não devem ir junto: `.env.local` (chaves), `data/` (coleção pessoal), `node_modules/` e `.next/`
-(são recriados). O `.gitignore` já cuida disso quando o projeto estiver no git; em um zip, é preciso tirar
-à mão.
+Não compacte a pasta inteira: iriam junto as suas chaves (`.env.local`), a sua coleção (`data/`) e as cópias
+dela (`backups/`). Este comando cria um zip só com o projeto, no estado do último registro no git:
+
+```
+git archive -o creditos-finais.zip HEAD
+```
+
+Se for publicar o repositório em vez do zip, lembre que o histórico mostra o nome e o e-mail de quem fez cada
+registro.
 
 ## Ideias para depois
 
@@ -248,3 +256,5 @@ Nada aqui está prometido. Entra em uma etapa só se for combinado.
   espera das chaves. Pausa para organizar: plano em 11 etapas e esta nota.
 - **16/12/2026.** Etapa 1 concluída: cópia própria para cada pessoa, só no computador, Steam na primeira
   versão e nome Créditos Finais, já aplicado no app.
+- **16/12/2026.** Etapa 2 concluída: git, testes, cópia de segurança, acesso só local, tela de erro e ícone. O
+  teste de instalação do zero encontrou e corrigiu uma falha que impediria outra pessoa de rodar o projeto.

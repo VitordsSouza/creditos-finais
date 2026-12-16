@@ -54,3 +54,6 @@ next-env.d.ts
 # testes no navegador
 /test-results/
 /playwright-report/
+
+# cópia para compartilhar, feita com git archive
+/*.zip

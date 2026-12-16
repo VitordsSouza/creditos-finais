@@ -110,6 +110,8 @@ async function executar([comando, escolha]: string[]) {
 }
 
 if (import.meta.main) {
+  // O app também lê este arquivo, que pode mudar o lugar do banco.
+  if (fs.existsSync(".env.local")) process.loadEnvFile(".env.local");
   executar(process.argv.slice(2)).catch((erro) => {
     console.error(erro instanceof ErroDeCopia ? erro.message : erro);
     process.exitCode = 1;
