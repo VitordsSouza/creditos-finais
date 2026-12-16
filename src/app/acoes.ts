@@ -1,12 +1,23 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db";
-import { itens, listas, posicoes } from "@/db/schema";
-import { FILTROS, TIERS, TIPOS, type Filtro, type Posicoes, type Tipo } from "@/lib/dominio";
+import { lerColecao } from "@/db/consultas";
+import { itens, listas, posicoes, vinculos } from "@/db/schema";
+import {
+  FILTROS,
+  TIERS,
+  TIPOS,
+  vinculoServe,
+  type Filtro,
+  type Posicoes,
+  type Tipo,
+  type Vinculo,
+} from "@/lib/dominio";
 import { EXEMPLOS } from "@/lib/exemplos";
+import { acharRepetido } from "@/lib/repetidos";
 
 export type Resultado = { erro?: string };
 
@@ -15,13 +26,19 @@ function texto(dados: FormData, campo: string) {
   return typeof valor === "string" && valor.trim() ? valor.trim() : null;
 }
 
-export async function salvarItem(id: number | null, dados: FormData): Promise<Resultado> {
+/** "mesmoAssim" aceita um título que já existe. Nunca aceita o mesmo código na mesma fonte. */
+export async function salvarItem(
+  id: number | null,
+  dados: FormData,
+  { mesmoAssim = false } = {},
+): Promise<Resultado> {
   const tipo = texto(dados, "tipo") as Tipo | null;
   const titulo = texto(dados, "titulo");
   const ano = texto(dados, "ano");
   const nota = texto(dados, "nota")?.replace(",", ".");
   const capaUrl = texto(dados, "capaUrl");
   const concluidoEm = texto(dados, "concluidoEm");
+  const origem = { fonte: texto(dados, "fonte") ?? "", codigo: texto(dados, "codigo") ?? "" };
 
   if (!tipo || !TIPOS.includes(tipo)) return { erro: "Escolha se é filme, série ou jogo." };
   if (!titulo) return { erro: "Escreva o título." };
@@ -45,13 +62,41 @@ export async function salvarItem(id: number | null, dados: FormData): Promise<Re
     completou100: tipo === "jogo" && dados.get("completou100") === "on",
     exemplo: false,
   };
+  const vinculo = vinculoServe(tipo, origem) ? (origem as Vinculo) : null;
 
-  const db = getDb();
-  if (id === null) db.insert(itens).values(valores).run();
-  else db.update(itens).set(valores).where(eq(itens.id, id)).run();
+  const resultado = getDb().transaction((tx): Resultado => {
+    const repetido = acharRepetido({ id, ...valores, vinculo }, lerColecao(tx));
+    if (repetido && (repetido.certeza || !mesmoAssim)) {
+      return { erro: `${repetido.item.titulo} já está na sua coleção.` };
+    }
 
-  refresh();
-  return {};
+    if (id === null) {
+      id = tx.insert(itens).values(valores).returning().get().id;
+    } else {
+      const alteradoEm = new Date();
+      const mudou = tx
+        .update(itens)
+        .set({ ...valores, alteradoEm })
+        .where(eq(itens.id, id))
+        .run();
+      if (!mudou.changes) return { erro: "Este item não existe mais. Ele pode ter sido excluído." };
+    }
+
+    // O formulário manda no vínculo da busca. O da Steam só sai se deixar de ser um jogo.
+    const trocaveis: Vinculo["fonte"][] =
+      tipo === "jogo" ? ["tmdb", "igdb"] : ["tmdb", "igdb", "steam"];
+    tx.delete(vinculos)
+      .where(and(eq(vinculos.itemId, id), inArray(vinculos.fonte, trocaveis)))
+      .run();
+    if (vinculo)
+      tx.insert(vinculos)
+        .values({ itemId: id, ...vinculo })
+        .run();
+    return {};
+  });
+
+  if (!resultado.erro) refresh();
+  return resultado;
 }
 
 export async function excluirItem(id: number) {

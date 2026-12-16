@@ -8,6 +8,13 @@
       "when": 1797434107980,
       "tag": "0000_inicial",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1797452009446,
+      "tag": "0001_vinculos_e_datas",
+      "breakpoints": true
     }
   ]
 }

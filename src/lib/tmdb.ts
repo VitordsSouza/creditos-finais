@@ -46,7 +46,7 @@ export async function buscarNoTmdb(tipo: TipoTmdb, texto: string): Promise<Achad
     const capa = (largura: string) =>
       r.poster_path && `https://image.tmdb.org/t/p/${largura}${r.poster_path}`;
     return {
-      id: r.id,
+      vinculo: { fonte: "tmdb", codigo: `${CAMINHO[tipo]}/${r.id}` },
       titulo,
       original: original && original !== titulo ? original : null,
       ano: Number((r.release_date ?? r.first_air_date)?.slice(0, 4)) || null,

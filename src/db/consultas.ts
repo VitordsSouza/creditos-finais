@@ -1,17 +1,28 @@
 import "server-only";
 import { asc, desc, eq } from "drizzle-orm";
 import { connection } from "next/server";
-import { passaNoFiltro, type Posicoes, type Tier, type Tipo } from "@/lib/dominio";
+import { passaNoFiltro, type Posicoes, type Tier, type Tipo, type Vinculo } from "@/lib/dominio";
 import { getDb } from "./index";
-import { itens, listas, posicoes } from "./schema";
+import { itens, listas, posicoes, vinculos, type Item } from "./schema";
 
 export function posicoesVazias(): Posicoes {
   return { S: [], A: [], B: [], C: [], D: [], E: [], F: [] };
 }
 
+export type ItemDaColecao = Item & { vinculos: Vinculo[] };
+
+export function lerColecao(db: Pick<ReturnType<typeof getDb>, "select">): ItemDaColecao[] {
+  const porItem = new Map<number, Vinculo[]>();
+  for (const { itemId, fonte, codigo } of db.select().from(vinculos).all()) {
+    porItem.set(itemId, [...(porItem.get(itemId) ?? []), { fonte, codigo }]);
+  }
+  const todos = db.select().from(itens).orderBy(desc(itens.id)).all();
+  return todos.map((i) => ({ ...i, vinculos: porItem.get(i.id) ?? [] }));
+}
+
 export async function buscarItens() {
   await connection();
-  return getDb().select().from(itens).orderBy(desc(itens.id)).all();
+  return lerColecao(getDb());
 }
 
 export type ResumoLista = {

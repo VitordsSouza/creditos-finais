@@ -1,5 +1,10 @@
-import { integer, primaryKey, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
-import { FILTROS, TIERS, TIPOS } from "../lib/dominio";
+import { integer, primaryKey, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { FILTROS, FONTES, TIERS, TIPOS } from "../lib/dominio";
+
+const momento = (nome: string) =>
+  integer(nome, { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date());
 
 export const itens = sqliteTable("itens", {
   id: integer().primaryKey({ autoIncrement: true }),
@@ -13,7 +18,28 @@ export const itens = sqliteTable("itens", {
   concluidoEm: text("concluido_em"),
   completou100: integer("completou_100", { mode: "boolean" }).notNull().default(false),
   exemplo: integer({ mode: "boolean" }).notNull().default(false),
+  criadoEm: momento("criado_em"),
+  /** Muda ao salvar o formulário. Classificar em uma tier list não conta. */
+  alteradoEm: momento("alterado_em"),
 });
+
+/** De onde o item veio. Sem registro = preenchido à mão. */
+export const vinculos = sqliteTable(
+  "vinculos",
+  {
+    itemId: integer("item_id")
+      .notNull()
+      .references(() => itens.id, { onDelete: "cascade" }),
+    fonte: text({ enum: FONTES }).notNull(),
+    /** O código na fonte. No TMDB leva o tipo, pois filmes e séries repetem números: "movie/550". */
+    codigo: text().notNull(),
+  },
+  (t) => [
+    // O mesmo filme não entra duas vezes, e um item não aponta para dois filmes.
+    primaryKey({ columns: [t.fonte, t.codigo] }),
+    uniqueIndex("vinculos_item_fonte").on(t.itemId, t.fonte),
+  ],
+);
 
 export const listas = sqliteTable("listas", {
   id: integer().primaryKey({ autoIncrement: true }),

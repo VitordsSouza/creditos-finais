@@ -3,23 +3,13 @@
 import fs from "node:fs";
 import path from "node:path";
 import Database from "better-sqlite3";
-import { arquivoDoBanco } from "../src/db/arquivo.ts";
+import { arquivoDoBanco, nomeDeCopia, pastaDeCopias } from "../src/db/arquivo.ts";
 
 /** Erro esperado: a mensagem basta, sem o rastro técnico. */
 export class ErroDeCopia extends Error {}
 
 const COPIA = "colecao";
 const ANTES = "antes-de-restaurar";
-
-function carimbo() {
-  // 2026-12-16-153045-123: ordena sozinho e não tem caractere proibido no Windows.
-  const d = new Date();
-  const n = (valor: number, casas = 2) => String(valor).padStart(casas, "0");
-  return (
-    `${d.getFullYear()}-${n(d.getMonth() + 1)}-${n(d.getDate())}-` +
-    `${n(d.getHours())}${n(d.getMinutes())}${n(d.getSeconds())}-${n(d.getMilliseconds(), 3)}`
-  );
-}
 
 /** Abre só para leitura, confere se está íntegro e se é mesmo uma coleção. */
 function contarItens(arquivo: string) {
@@ -48,7 +38,7 @@ async function transferir(origem: string, destino: string) {
 
 export async function copiar(banco: string, pasta: string, prefixo = COPIA) {
   if (!fs.existsSync(banco)) throw new ErroDeCopia("Ainda não há coleção para copiar.");
-  const destino = path.join(pasta, `${prefixo}-${carimbo()}.db`);
+  const destino = path.join(pasta, nomeDeCopia(prefixo));
   await transferir(banco, destino);
 
   // Deixa a cópia em um arquivo só, sem os auxiliares -wal e -shm.
@@ -87,7 +77,7 @@ const contagem = (n: number) => (n === 1 ? "1 item" : `${n} itens`);
 
 async function executar([comando, escolha]: string[]) {
   const banco = arquivoDoBanco();
-  const pasta = path.join(process.cwd(), "backups");
+  const pasta = pastaDeCopias();
   const curto = (arquivo: string) => path.relative(process.cwd(), arquivo);
 
   if (comando === "copiar") {

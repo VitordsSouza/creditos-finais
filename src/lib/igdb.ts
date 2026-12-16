@@ -101,7 +101,7 @@ export async function buscarNoIgdb(texto: string): Promise<Achado[]> {
         ? `https://images.igdb.com/igdb/image/upload/${tamanho}/${j.cover.image_id}.jpg`
         : null;
     return {
-      id: j.id,
+      vinculo: { fonte: "igdb", codigo: String(j.id) },
       titulo: j.name,
       original: null,
       ano: j.first_release_date ? new Date(j.first_release_date * 1000).getUTCFullYear() : null,

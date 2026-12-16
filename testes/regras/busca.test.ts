@@ -37,7 +37,7 @@ test("TMDB: traduz filme e série para o mesmo formato", async () => {
   );
   expect(await tmdb("filme", "para sita&x")).toEqual([
     {
-      id: 1,
+      vinculo: { fonte: "tmdb", codigo: "movie/1" },
       titulo: "Parasita",
       original: "기생충",
       ano: 2019,
@@ -58,7 +58,14 @@ test("TMDB: traduz filme e série para o mesmo formato", async () => {
     }),
   );
   expect(await tmdb("serie", "dark")).toEqual([
-    { id: 2, titulo: "Dark", original: null, ano: null, capaUrl: null, miniatura: null },
+    {
+      vinculo: { fonte: "tmdb", codigo: "tv/2" },
+      titulo: "Dark",
+      original: null,
+      ano: null,
+      capaUrl: null,
+      miniatura: null,
+    },
   ]);
 });
 
@@ -98,14 +105,21 @@ test("IGDB: traduz o resultado e reaproveita o token", async () => {
 
   expect(await igdb('cele"ste\\')).toEqual([
     {
-      id: 7,
+      vinculo: { fonte: "igdb", codigo: "7" },
       titulo: "Celeste",
       original: null,
       ano: 2018,
       capaUrl: "https://images.igdb.com/igdb/image/upload/t_cover_big_2x/co1.jpg",
       miniatura: "https://images.igdb.com/igdb/image/upload/t_cover_small_2x/co1.jpg",
     },
-    { id: 8, titulo: "Sem capa", original: null, ano: null, capaUrl: null, miniatura: null },
+    {
+      vinculo: { fonte: "igdb", codigo: "8" },
+      titulo: "Sem capa",
+      original: null,
+      ano: null,
+      capaUrl: null,
+      miniatura: null,
+    },
   ]);
   // Aspas e barras do título não podem encerrar o texto da consulta.
   expect(pedido(1).opcoes?.body).toContain('search "cele ste ";');

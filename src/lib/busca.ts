@@ -1,6 +1,8 @@
+import type { Vinculo } from "./dominio";
+
 /** O que a busca automática devolve, venha de onde vier. */
 export type Achado = {
-  id: number;
+  vinculo: Vinculo;
   titulo: string;
   /** Só quando é diferente do título em português. */
   original: string | null;

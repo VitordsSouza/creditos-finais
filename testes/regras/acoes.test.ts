@@ -1,4 +1,4 @@
-import { beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import {
   adicionarExemplos,
   criarLista,
@@ -10,7 +10,7 @@ import {
 } from "@/app/acoes";
 import { buscarItens, buscarLista, buscarListas } from "@/db/consultas";
 import { getDb } from "@/db";
-import { posicoes } from "@/db/schema";
+import { posicoes, vinculos } from "@/db/schema";
 import { EXEMPLOS } from "@/lib/exemplos";
 
 vi.mock("next/cache", () => ({ refresh: () => {} }));
@@ -31,6 +31,13 @@ function dados(campos: Record<string, string>) {
 
 const novo = (campos: Record<string, string> = {}) =>
   salvarItem(null, dados({ tipo: "jogo", titulo: "Celeste", ...campos }));
+
+const FILME_550 = { tipo: "filme", titulo: "Clube da Luta", fonte: "tmdb", codigo: "movie/550" };
+const DOIS_MINUTOS = 2 * 60 * 1000;
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 beforeEach(() => {
   delete (globalThis as { __banco?: unknown }).__banco;
@@ -60,6 +67,9 @@ test("salva todos os campos, limpando espaços e aceitando vírgula na nota", as
       comentario: "Difícil e justo",
       completou100: true,
       exemplo: false,
+      criadoEm: expect.any(Date),
+      alteradoEm: expect.any(Date),
+      vinculos: [],
     },
   ]);
 });
@@ -176,4 +186,96 @@ test("lista precisa de nome e de um filtro conhecido", async () => {
   expect(await criarLista(dados({ nome: "X", filtro: "livros" }))).toEqual({
     erro: "Escolha o que entra na lista.",
   });
+});
+
+test("guarda quando entrou e quando mudou, e classificar não conta como mudança", async () => {
+  vi.useFakeTimers({ now: new Date("2026-12-16T12:00:00Z") });
+  await novo();
+  const [antes] = await buscarItens();
+  expect(antes.criadoEm).toEqual(new Date("2026-12-16T12:00:00Z"));
+  expect(antes.alteradoEm).toEqual(antes.criadoEm);
+
+  vi.advanceTimersByTime(DOIS_MINUTOS);
+  await expect(criarLista(dados({ nome: "Jogos", filtro: "jogo" }))).rejects.toThrow();
+  await salvarPosicoes(1, { ...VAZIAS, S: [1] });
+  expect((await buscarItens())[0].alteradoEm).toEqual(antes.alteradoEm);
+
+  await salvarItem(1, dados({ tipo: "jogo", titulo: "Celeste", nota: "9" }));
+  const [depois] = await buscarItens();
+  expect(depois.criadoEm).toEqual(antes.criadoEm);
+  expect(depois.alteradoEm).toEqual(new Date("2026-12-16T12:02:00Z"));
+});
+
+test("o mesmo filme do TMDB não entra duas vezes, nem insistindo", async () => {
+  expect(await novo(FILME_550)).toEqual({});
+  expect((await buscarItens())[0].vinculos).toEqual([{ fonte: "tmdb", codigo: "movie/550" }]);
+
+  const outroTitulo = dados({ ...FILME_550, titulo: "Fight Club" });
+  const recusa = { erro: "Clube da Luta já está na sua coleção." };
+  expect(await salvarItem(null, outroTitulo)).toEqual(recusa);
+  expect(await salvarItem(null, outroTitulo, { mesmoAssim: true })).toEqual(recusa);
+  expect(await buscarItens()).toHaveLength(1);
+});
+
+test("só o título igual pede confirmação", async () => {
+  await novo();
+  expect(await novo({ titulo: "CELESTE!" })).toEqual({ erro: "Celeste já está na sua coleção." });
+  const insistir = dados({ tipo: "jogo", titulo: "CELESTE!" });
+  expect(await salvarItem(null, insistir, { mesmoAssim: true })).toEqual({});
+  expect(await buscarItens()).toHaveLength(2);
+  // Depois de aceito, editar não volta a reclamar.
+  expect(await salvarItem(2, dados({ tipo: "jogo", titulo: "Celeste", nota: "8" }))).toEqual({});
+});
+
+test("editar mantém o vínculo, trocar o tipo desfaz, e a vaga fica livre", async () => {
+  await novo(FILME_550);
+  await salvarItem(1, dados({ ...FILME_550, titulo: "Clube da Luta (1999)", nota: "9" }));
+  expect((await buscarItens())[0].vinculos).toHaveLength(1);
+
+  await salvarItem(1, dados({ ...FILME_550, tipo: "serie" }));
+  expect((await buscarItens())[0].vinculos).toEqual([]);
+  expect(await novo(FILME_550)).toEqual({});
+});
+
+test("um item não pode ser ligado a um filme que já é de outro", async () => {
+  await novo(FILME_550);
+  await novo({ tipo: "filme", titulo: "Outro" });
+  expect(await salvarItem(2, dados({ ...FILME_550, titulo: "Outro" }))).toEqual({
+    erro: "Clube da Luta já está na sua coleção.",
+  });
+});
+
+test("editar um jogo não mexe no vínculo da Steam", async () => {
+  await novo({ fonte: "igdb", codigo: "7" });
+  getDb().insert(vinculos).values({ itemId: 1, fonte: "steam", codigo: "504230" }).run();
+  await salvarItem(1, dados({ tipo: "jogo", titulo: "Celeste" }));
+  expect((await buscarItens())[0].vinculos).toEqual([{ fonte: "steam", codigo: "504230" }]);
+  await salvarItem(1, dados({ tipo: "filme", titulo: "Celeste" }));
+  expect((await buscarItens())[0].vinculos).toEqual([]);
+});
+
+test.each([
+  { fonte: "tmdb", codigo: "tv/550" },
+  { fonte: "igdb", codigo: "550" },
+  { fonte: "steam", codigo: "550" },
+  { fonte: "tmdb", codigo: "movie/550/../1" },
+])("ignora um vínculo que não serve para filme: %j", async (vinculo) => {
+  await novo({ ...FILME_550, ...vinculo });
+  expect((await buscarItens())[0].vinculos).toEqual([]);
+});
+
+test("excluir um item leva os vínculos, e ele pode voltar", async () => {
+  await novo(FILME_550);
+  await excluirItem(1);
+  expect(getDb().select().from(vinculos).all()).toEqual([]);
+  expect(await novo(FILME_550)).toEqual({});
+});
+
+test("editar um item já excluído em outra aba avisa em vez de fingir que salvou", async () => {
+  await novo();
+  await excluirItem(1);
+  expect(await salvarItem(1, dados(FILME_550))).toEqual({
+    erro: "Este item não existe mais. Ele pode ter sido excluído.",
+  });
+  expect(getDb().select().from(vinculos).all()).toEqual([]);
 });

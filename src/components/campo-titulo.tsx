@@ -139,7 +139,7 @@ export function CampoTitulo({
         >
           {achados.map((a, i) => (
             <li
-              key={a.id}
+              key={a.vinculo.codigo}
               id={`${id}-${i}`}
               role="option"
               aria-selected={i === ativo}

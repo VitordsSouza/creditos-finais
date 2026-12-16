@@ -7,6 +7,24 @@ export const NOME_TIPO: Record<Tipo, { um: string; varios: string }> = {
   jogo: { um: "Jogo", varios: "Jogos" },
 };
 
+export const FONTES = ["tmdb", "igdb", "steam"] as const;
+export type Fonte = (typeof FONTES)[number];
+export type Vinculo = { fonte: Fonte; codigo: string };
+
+/** Onde a busca de cada tipo acontece. A Steam entra por outro caminho e não passa por aqui. */
+export const FONTE_DA_BUSCA: Record<Tipo, Fonte> = { filme: "tmdb", serie: "tmdb", jogo: "igdb" };
+
+const FORMATO_DO_CODIGO: Record<Tipo, RegExp> = {
+  filme: /^movie\/\d+$/,
+  serie: /^tv\/\d+$/,
+  jogo: /^\d+$/,
+};
+
+/** Um vínculo só vale para o tipo de onde saiu: código de filme não serve para série. */
+export function vinculoServe(tipo: Tipo, { fonte, codigo }: { fonte: string; codigo: string }) {
+  return fonte === FONTE_DA_BUSCA[tipo] && FORMATO_DO_CODIGO[tipo].test(codigo);
+}
+
 export const TIERS = ["S", "A", "B", "C", "D", "E", "F"] as const;
 export type Tier = (typeof TIERS)[number];
 
