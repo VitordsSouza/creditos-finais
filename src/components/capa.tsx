@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { Item } from "@/db/schema";
 import { formatarNota, type Tipo } from "@/lib/dominio";
+import { enderecoDaCapa } from "@/lib/endereco-da-capa";
 
 // Sem imagem, a cor de fundo diz o tipo do item. As outras três formam a estampa.
 const COR: Record<Tipo, { fundo: string; estampa: [string, string, string] }> = {
@@ -80,17 +81,31 @@ function Estampa({ titulo, cores }: { titulo: string; cores: [string, string, st
   );
 }
 
+/**
+ * Uma capa que falhou antes de a página ficar interativa não avisou ninguém. Pedir de novo faz o
+ * erro acontecer outra vez, agora com o onError ouvindo.
+ */
+function repetirSeFalhou(img: HTMLImageElement | null) {
+  if (img?.complete && img.naturalWidth === 0) img.setAttribute("src", img.src);
+}
+
 export function Capa({
   item,
   compacta = false,
   comNota = false,
 }: {
-  item: Pick<Item, "titulo" | "tipo" | "capaUrl" | "nota">;
+  /** Sem id é uma sugestão da busca, que ainda não tem cópia guardada. */
+  item: Pick<Item, "titulo" | "tipo" | "capaUrl" | "nota"> & { id?: number };
   /** Para capas pequenas: o título ocupa mais espaço. */
   compacta?: boolean;
   comNota?: boolean;
 }) {
-  const [falhou, setFalhou] = useState<string | null>(null);
+  const [falharam, setFalharam] = useState<string[]>([]);
+  // Primeiro a cópia guardada aqui; se não houver, direto do site; se nem isso, a estampa.
+  const enderecos = item.capaUrl
+    ? [...(item.id ? [enderecoDaCapa(item.id, item.capaUrl)] : []), item.capaUrl]
+    : [];
+  const endereco = enderecos.find((e) => !falharam.includes(e));
   const { fundo, estampa } = COR[item.tipo];
   const nota = comNota && item.nota !== null && (
     <span className="absolute right-0 bottom-0 z-1 rounded-tl-[2px] bg-fundo px-1 text-xs font-bold text-texto tabular-nums">
@@ -98,17 +113,19 @@ export function Capa({
     </span>
   );
 
-  if (item.capaUrl && falhou !== item.capaUrl) {
+  if (endereco) {
     return (
       <span className="lombada relative block">
-        {/* As capas vêm de qualquer site, então não passam pelo otimizador do next/image. */}
+        {/* As capas já vêm no tamanho certo e podem ser de qualquer site: o next/image não ajudaria. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={item.capaUrl}
+          key={endereco}
+          ref={repetirSeFalhou}
+          src={endereco}
           alt={item.titulo}
           draggable={false}
           loading="lazy"
-          onError={() => setFalhou(item.capaUrl)}
+          onError={() => setFalharam((antes) => [...antes, endereco])}
           className="aspect-2/3 w-full rounded-[2px] bg-superficie object-cover"
         />
         {nota}

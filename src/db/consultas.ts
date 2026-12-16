@@ -2,6 +2,8 @@ import "server-only";
 import { asc, desc, eq } from "drizzle-orm";
 import { connection } from "next/server";
 import { passaNoFiltro, type Posicoes, type Tier, type Tipo, type Vinculo } from "@/lib/dominio";
+import { limparCapasDoDia } from "@/lib/capas";
+import { pastaDeCapas } from "./arquivo";
 import { getDb } from "./index";
 import { itens, listas, posicoes, vinculos, type Item } from "./schema";
 
@@ -22,7 +24,12 @@ export function lerColecao(db: Pick<ReturnType<typeof getDb>, "select">): ItemDa
 
 export async function buscarItens() {
   await connection();
-  return lerColecao(getDb());
+  const colecao = lerColecao(getDb());
+  limparCapasDoDia(
+    pastaDeCapas(),
+    colecao.flatMap((i) => i.capaUrl ?? []),
+  );
+  return colecao;
 }
 
 export type ResumoLista = {
