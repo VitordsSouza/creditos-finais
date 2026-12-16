@@ -113,3 +113,20 @@ test("o vínculo sobrevive a uma correção do título, mas não a outro título
   await expect(janela(page)).toBeHidden();
   expect(noBanco("select codigo from vinculos")).toEqual([]);
 });
+
+test("um item que entrou por outra aba é recusado, e o aviso aparece em seguida", async ({
+  page,
+}) => {
+  await buscaResponde(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Adicionar item" }).click();
+  await janela(page).getByText("Jogo", { exact: true }).click();
+  await titulo(page).fill("Celeste");
+  guardar({ titulo: "Celeste" });
+  await botao(page, "Adicionar").click();
+  await expect(janela(page).getByText("Celeste já está na sua coleção.")).toBeVisible();
+
+  await botao(page, "Adicionar").click();
+  await expect(janela(page).getByText("Você já tem um jogo com o título Celeste")).toBeVisible();
+  expect(noBanco("select id from itens")).toHaveLength(1);
+});

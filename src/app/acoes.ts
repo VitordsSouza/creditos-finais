@@ -95,7 +95,8 @@ export async function salvarItem(
     return {};
   });
 
-  if (!resultado.erro) refresh();
+  // Também na recusa: se o item entrou por outra aba, a tela passa a conhecê-lo e mostra o aviso.
+  refresh();
   return resultado;
 }
 
