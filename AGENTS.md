@@ -1,3 +1,13 @@
+# Créditos Finais
+
+Antes de qualquer trabalho, leia o [PROJETO.md](PROJETO.md): situação, próximos passos, forma de trabalhar, decisões e preferências. Em resumo:
+
+- Responda em português, com textos curtos e simples. O código também usa nomes em português.
+- Uma etapa por vez: combinar, desenhar, esperar a aprovação, construir, conferir e atualizar o PROJETO.md.
+- Nunca teste na coleção de verdade (`data/ranking.db`). Use outro banco pela variável `BANCO_ARQUIVO`.
+- As chaves ficam só no `.env.local`, preenchido pela pessoa. Não peça por mensagem nem mostre os valores.
+- Antes de registrar, `npm run conferir`. O repositório é público: só envie ao GitHub quando a pessoa pedir.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

@@ -3,7 +3,16 @@
 Este arquivo conta o que é o projeto, em que pé está, o que vem a seguir e por que cada decisão foi
 tomada. É atualizado no fim de cada etapa. Para instalar e rodar, veja o [README](README.md).
 
-Última atualização: 16/12/2026. Etapas 1 a 4, 4B e 4C concluídas. Etapa atual: **5, Adicionar e editar** (construída; falta o teste com buscas de jogos, que depende do IGDB). A **5B, Catálogo de filmes e séries**, está construída e espera o uso de verdade.
+Última atualização: 17/12/2026. Etapas 1 a 4, 4B e 4C concluídas. Etapa atual: **5, Adicionar e editar** (construída; falta o teste com buscas de jogos, que depende do IGDB). A **5B, Catálogo de filmes e séries**, está construída e espera o uso de verdade.
+
+**Próximos passos:**
+
+1. Cadastrar 20 filmes e séries já terminados. Se algum vier com título ou ano errado, corrigir a busca. Isso fecha a 5B.
+2. Pôr no `.env.local` a credencial do IGDB, para testar a busca de jogos e fechar a 5. A chave do OMDb, opcional, traz as capas dos filmes.
+3. Desenhar a etapa 6, Coleção, e esperar a aprovação antes de construir.
+
+O projeto está em https://github.com/VitordsSouza/creditos-finais, aberto ao público. Para usar ou continuar em outra máquina, veja
+[Continuar em outro computador](#continuar-em-outro-computador).
 
 ## O que é
 
@@ -61,6 +70,13 @@ Uma etapa por vez. Nenhuma começa antes de a anterior ser aprovada, e todas seg
 4. **Conferir.** Com a lista abaixo e com os critérios da própria etapa.
 5. **Aprovar.** Uso de verdade por quem é dono do projeto. Ajustes entram aqui.
 6. **Registrar.** Esta nota é atualizada: situação, decisões e diário.
+
+Preferências de quem é dono do projeto, que valem para qualquer tela nova:
+
+- Reduzir o tamanho vale só para as letras. Capas, espaços e botões ficam em tamanho cheio.
+- As telas novas seguem a tela inicial: capas grandes, letras contidas, cartões e fileiras que deslizam.
+- Não voltam: os anos 70, as lombadas na estante e a escolha entre paletas.
+- Os avisos e relatos são curtos e em português simples.
 
 Toda tela só está pronta quando:
 
@@ -438,6 +454,7 @@ Pronta quando: os dois tipos funcionam em todas as telas que já existem.
 | 16/12/2026 | Excluir um item não pede confirmação | Com "Desfazer", a confirmação só atrasa. Excluir uma tier list continua como estava |
 | 16/12/2026 | Catálogo próprio de filmes e séries, com os arquivos abertos do IMDb | A chave do TMDB demora a sair. Funciona sem chave, sem internet e para cada pessoa que instalar |
 | 16/12/2026 | Só entram no catálogo obras com 25 votos ou mais | Com 100, cairia quase à metade, mas sumiriam obras menos conhecidas, inclusive brasileiras |
+| 17/12/2026 | Repositório público no GitHub, com e-mail anônimo no histórico | Facilita compartilhar e usar em mais de um computador |
 | 16/12/2026 | Nome: Créditos Finais | O que aparece quando um filme, série ou jogo termina |
 
 ## Decisões em aberto
@@ -465,17 +482,45 @@ Next.js 16, React 19, TypeScript, Tailwind 4, SQLite com Drizzle e dnd-kit para 
 Os nomes no código estão em português. Antes de mexer no Next.js, leia o `AGENTS.md`: esta versão mudou
 bastante.
 
-## Antes de compartilhar a pasta
+## Continuar em outro computador
 
-Não compacte a pasta inteira: iriam junto as suas chaves (`.env.local`), a sua coleção (`data/`) e as cópias
-dela (`backups/`). Este comando cria um zip só com o projeto, no estado do último registro no git:
+O código vem do GitHub. Precisa do [Git](https://git-scm.com) e do Node.js 24.15 ou mais novo:
+
+```
+git clone https://github.com/VitordsSouza/creditos-finais.git
+cd creditos-finais
+npm install
+npm run build
+npm start
+```
+
+O que **não** vem junto, porque é pessoal ou pode ser refeito:
+
+| O quê | Como levar |
+| --- | --- |
+| A coleção | No computador antigo, `npm run copia`. Leve o arquivo novo de `backups/` para a pasta `backups/` do outro e rode `npm run restaurar nome-do-arquivo.db` |
+| As chaves | Recrie o `.env.local`, como no README. Nunca mande esse arquivo pelo GitHub |
+| O catálogo | `npm run catalogo`, ou o botão "Baixar catálogo" |
+| As capas | Nada a fazer: são baixadas de novo |
+
+As coleções **não se sincronizam**: cada computador tem a sua, e restaurar uma cópia substitui a que estiver lá. Escolha um dos dois para cadastrar.
+
+Para o código não se desencontrar, comece com `git pull` e termine com `git push`. Antes do primeiro registro no computador novo, configure o
+nome e o e-mail anônimo do GitHub (em Settings, Emails), porque o histórico é público:
+
+```
+git config user.name "Seu Nome"
+git config user.email "seu-endereco@users.noreply.github.com"
+```
+
+## Antes de compartilhar
+
+O jeito mais simples é mandar o link do GitHub. Não compacte a pasta inteira: iriam junto as suas chaves (`.env.local`), a sua coleção
+(`data/`) e as cópias dela (`backups/`). Este comando cria um zip só com o projeto, no estado do último registro no git:
 
 ```
 git archive -o creditos-finais.zip HEAD
 ```
-
-Se for publicar o repositório em vez do zip, lembre que o histórico mostra o nome e o e-mail de quem fez cada
-registro.
 
 ## Ideias para depois
 
@@ -511,3 +556,4 @@ Nada aqui está prometido. Entra em uma etapa só se for combinado.
 - **16/12/2026.** Etapa 5B construída: catálogo de filmes e séries no próprio computador, busca sem chave e capa procurada depois da escolha. O banco da
   coleção não mudou. O primeiro download caiu, provavelmente porque o
   computador entrou em espera naquele momento; agora ele tenta continuar de onde parou.
+- **17/12/2026.** Projeto publicado no GitHub. A nota ganhou os próximos passos, as preferências de tela e o guia para continuar em outro computador.
