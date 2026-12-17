@@ -19,8 +19,8 @@ function Andamento({ porcento }: { porcento: number }) {
   );
 }
 
-/** Na janela de adicionar, enquanto não há onde procurar filmes e séries. */
-export function OfertaDoCatalogo() {
+/** Na janela de adicionar e no primeiro uso, enquanto não há onde procurar filmes e séries. */
+export function OfertaDoCatalogo({ enquantoIsso }: { enquantoIsso: string }) {
   const catalogo = useCatalogo();
   if (!catalogo?.semBusca) return null;
   const { porcento, erro } = catalogo;
@@ -42,9 +42,7 @@ export function OfertaDoCatalogo() {
       ) : (
         <>
           <Andamento porcento={porcento} />
-          <p className="text-detalhe text-suave">
-            Você pode preencher à mão ou fechar esta janela: o download continua.
-          </p>
+          <p className="text-detalhe text-suave">{enquantoIsso}</p>
         </>
       )}
     </section>

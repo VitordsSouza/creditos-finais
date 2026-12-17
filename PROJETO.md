@@ -3,13 +3,13 @@
 Este arquivo conta o que é o projeto, em que pé está, o que vem a seguir e por que cada decisão foi
 tomada. É atualizado no fim de cada etapa. Para instalar e rodar, veja o [README](README.md).
 
-Última atualização: 17/12/2026. Etapas 1 a 4, 4B e 4C concluídas. Etapa atual: **5, Adicionar e editar** (construída; falta o teste com buscas de jogos, que depende do IGDB). A **5B, Catálogo de filmes e séries**, está construída e espera o uso de verdade.
+Última atualização: 17/12/2026. Etapas 1 a 4, 4B e 4C concluídas. Etapa atual: **5, Adicionar e editar** (construída; falta o teste com buscas de jogos, que depende do IGDB). A **5B, Catálogo de filmes e séries**, está construída e espera o uso de verdade. A **6, Coleção**, também está construída e espera a sua aprovação.
 
 **Próximos passos:**
 
 1. Cadastrar 20 filmes e séries já terminados. Se algum vier com título ou ano errado, corrigir a busca. Isso fecha a 5B.
 2. Pôr no `.env.local` a credencial do IGDB, para testar a busca de jogos e fechar a 5. A chave do OMDb, opcional, traz as capas dos filmes.
-3. Desenhar a etapa 6, Coleção, e esperar a aprovação antes de construir.
+3. Usar e aprovar a [etapa 6, Coleção](#6-coleção-construída-à-espera-do-uso-de-verdade). Depois, desenhar a 7, Ficha do item.
 
 O projeto está em https://github.com/VitordsSouza/creditos-finais, aberto ao público. Para usar ou continuar em outra máquina, veja
 [Continuar em outro computador](#continuar-em-outro-computador).
@@ -37,7 +37,7 @@ pela sua etapa do plano.
 | Parte | Situação | O que falta |
 | --- | --- | --- |
 | Tela inicial e busca na coleção | Funcionam | Testar com muitos itens e com capas reais |
-| Páginas Filmes e séries e Jogos | Funcionam | Testar com muitos itens |
+| Páginas Filmes e séries e Jogos | Funcionam, com filtros por tipo, nota e lançamento. Testadas com 650 itens inventados | Uso de verdade e capas reais |
 | Adicionar e editar | Funciona pelo teclado, em sequência, e a exclusão pode ser desfeita | Cadastrar 20 itens reais |
 | Busca de filmes e séries | Funciona sem chave, com o catálogo do IMDb. Testada com 52 títulos reais | Capas de filmes, que pedem a chave do OMDb ou do TMDB |
 | Busca de jogos (IGDB) | Pronta, só testada com respostas simuladas | Credencial e teste real |
@@ -373,13 +373,55 @@ Conferido com o catálogo completo: 52 buscas de filmes e séries reais, de 1957
 15 ms (mediana). A primeira rodada errou três, o que levou às regras do artigo e dos números. O TVmaze entregou as três capas de séries pedidas. São 281 testes
 de regras e 56 no navegador, com um IMDb de mentira. Não conferido: as capas do OMDb e do TMDB, que dependem das chaves.
 
-### 6. Coleção
+### 6. Coleção (construída, à espera do uso de verdade)
 
-- Combinar filtro e ordem, com a ordem mantida ao voltar. A busca pelo título e o filtro no endereço vieram na etapa 4C.
-- Desenho do primeiro uso, com a coleção vazia.
-- Comportamento medido com 500 itens.
+A busca pelo título e o filtro no endereço vieram na etapa 4C. Falta achar algo quando o título não vem à cabeça.
+
+**O que foi medido antes de construir**, com 500 filmes e séries e 150 jogos inventados, sem imagens de capa, em um banco de teste:
+
+- A velocidade não é problema. A página responde em 0,4 segundo, filtrar e abrir a ficha levam menos de 20 ms, e ordenar, uns 90 ms.
+- Filmes e séries tem 42 telas de altura, e só dá para reduzir por tipo.
+- O filtro e a ordem somem ao rolar. Para trocar, é preciso voltar ao começo.
+- A ordem se perde ao recarregar a página.
+- Em Jogos, "Outros jogos" só aparece depois de todos os completados 100%.
+- A data em "Terminei em" não serve para ordenar.
+
+**Filtros que se combinam.** Tipo, nota e lançamento, nas duas páginas.
+
+- Nota: 9 ou mais, de 7 a 8,9, abaixo de 7 e sem nota.
+- Lançamento: por década, só com as que existem na coleção.
+- Em Jogos, os botões são Tudo, 100% e Outros. Em Tudo, os dois grupos continuam como hoje.
+- Os números dos botões acompanham os outros filtros. Uma linha diz quantos itens sobraram e oferece "Limpar filtros".
+- Ficam no endereço, como o tipo já fica.
+
+**Ordem.** Entram "Terminados por último" e "Lançamento mais novo", com os itens sem data no fim. A escolha fica guardada neste computador, uma para
+cada página, e vale até ser trocada.
+
+**Barra à vista.** Filtros e ordem ficam presos abaixo do topo ao rolar. Em janela estreita, rolam com a página.
+
+**Nada encontrado.** A tela diz quais filtros estão ligados e oferece "Limpar filtros".
+
+**Primeiro uso.** Com a página vazia, saem os filtros e a ordem. No lugar, três capas ilustradas, "Adicionar" e "Ver com exemplos". Em
+Filmes e séries, também a oferta de baixar o catálogo, se ele ainda não existir.
+
+**Fica de fora.** Dividir em páginas ou carregar aos poucos, porque a medição mostrou que não precisa; capas menores; filtros por gênero, que o banco não
+tem; filtros guardados com nome.
+
+O banco não muda.
 
 Pronta quando: qualquer item é achado em poucos segundos em uma coleção de 500.
+
+**O que a construção definiu:**
+
+- O título da página e o total continuam no primeiro uso. As tier lists só aparecem ali se já houver alguma.
+- A tela inicial vazia ganhou o mesmo desenho, com um exemplo de cada tipo.
+- Depois de adicionar, os filtros de nota e de lançamento saem, para o item novo não ficar escondido. O de tipo só sai se for de outro tipo.
+- Um filtro que não existe no endereço é ignorado.
+- A ordem fica em um cookie, para a página já chegar na ordem certa. Ela não vai junto na cópia de segurança.
+
+Conferido com 650 itens inventados: filtrar leva uns 15 ms e ordenar, uns 30 ms. As telas foram vistas em 1440, 1024 e 390, em parte delas no modo claro. São 288 testes de
+regras e 65 no navegador. Neste computador, um dos 65 falha só porque o navegador de teste é antigo e escreve a moldura do foco em outra ordem. Não conferido: muitos itens
+com capas reais.
 
 ### 7. Ficha do item
 
@@ -455,6 +497,7 @@ Pronta quando: os dois tipos funcionam em todas as telas que já existem.
 | 16/12/2026 | Catálogo próprio de filmes e séries, com os arquivos abertos do IMDb | A chave do TMDB demora a sair. Funciona sem chave, sem internet e para cada pessoa que instalar |
 | 16/12/2026 | Só entram no catálogo obras com 25 votos ou mais | Com 100, cairia quase à metade, mas sumiriam obras menos conhecidas, inclusive brasileiras |
 | 17/12/2026 | Repositório público no GitHub, com e-mail anônimo no histórico | Facilita compartilhar e usar em mais de um computador |
+| 17/12/2026 | Coleção em uma página só, sem carregar aos poucos | Com 500 itens ela responde em 0,4 segundo. Os filtros resolvem o tamanho |
 | 16/12/2026 | Nome: Créditos Finais | O que aparece quando um filme, série ou jogo termina |
 
 ## Decisões em aberto
@@ -470,7 +513,7 @@ Next.js 16, React 19, TypeScript, Tailwind 4, SQLite com Drizzle e dnd-kit para 
 | `src/app/` | Páginas, estilos globais, ações que gravam no banco (`acoes.ts`) e as rotas de busca e de capas (`api/`) |
 | `src/components/` | Telas (topo, início, coleção, ficha, formulário, quadro) e as peças do sistema visual (`botao`, `campo`, `aviso`, `janela`, `capa`, `selo`) |
 | `src/app/globals.css` | As cores e medidas do sistema visual |
-| `src/lib/` | Regras (`dominio.ts`, `nota.ts`, `quadro.ts`, `repetidos.ts`), buscas (`catalogo.ts`, `igdb.ts`, `tmdb.ts`) e capas (`capa-da-obra.ts`, `capas.ts`) |
+| `src/lib/` | Regras (`dominio.ts`, `nota.ts`, `quadro.ts`, `repetidos.ts`), filtros e ordem da coleção (`filtros.ts`), buscas (`catalogo.ts`, `igdb.ts`, `tmdb.ts`) e capas (`capa-da-obra.ts`, `capas.ts`) |
 | `public/exemplos/` | Ilustrações dos itens de exemplo. O nome do arquivo sai do título (`ilustracoes.ts`) |
 | `src/db/` | Estrutura do banco (`schema.ts`) e leituras (`consultas.ts`) |
 | `drizzle/` | Migrações, aplicadas sozinhas quando o app abre |
@@ -557,3 +600,7 @@ Nada aqui está prometido. Entra em uma etapa só se for combinado.
   coleção não mudou. O primeiro download caiu, provavelmente porque o
   computador entrou em espera naquele momento; agora ele tenta continuar de onde parou.
 - **17/12/2026.** Projeto publicado no GitHub. A nota ganhou os próximos passos, as preferências de tela e o guia para continuar em outro computador.
+- **17/12/2026.** Desenho da etapa 6: filtros que se combinam, ordem guardada, barra à vista e primeiro uso. Medido com 650 itens inventados e à espera de
+  aprovação.
+- **17/12/2026.** Etapa 6 construída: filtros que se combinam, ordem guardada, barra à vista, aviso de nada encontrado e primeiro uso. O banco não mudou.
+  Os testes acharam o leque de capas passando da janela em 1024, já corrigido.

@@ -75,8 +75,12 @@
 
   --default-transition-duration: 150ms;
 
-  /* Onde começa a área livre abaixo do cabeçalho fixo, e quanto a ficha ocupa em tela estreita. */
+  /*
+   * Onde começa a área livre abaixo do cabeçalho fixo, e quanto a ficha ocupa em tela estreita.
+   * "barra" é a área livre abaixo dos filtros da coleção, na maior altura deles.
+   */
   --spacing-topo: calc(4rem + 1px + 1rem);
+  --spacing-barra: calc(4rem + 1px + 11rem);
   --spacing-gaveta: 22rem;
 }
 

@@ -8,8 +8,8 @@ const RAIZ = path.resolve(import.meta.dirname, "../../src");
 const LETRAS = ["faixa", "titulo", "subtitulo", "entrada", "corpo", "detalhe"];
 const CORES =
   /^(destaque|secundaria(-sobre|-apertada)?|sobre-destaque|sobre-secundaria|escura|fundo|texto|superficie|elevada|linha|suave|realce|estrela|current|transparent)(\/\d+)?$/;
-/** Passos de 4 pixels; "px" é a linha fina; topo e gaveta são alturas fixas da página. */
-const ESPACOS = /^(0|px|1|2|3|4|6|8|12|auto|topo|gaveta)$/;
+/** Passos de 4 pixels; "px" é a linha fina; topo, barra e gaveta são alturas fixas da página. */
+const ESPACOS = /^(0|px|1|2|3|4|6|8|12|auto|topo|barra|gaveta)$/;
 const PALAVRAS_DE_TEXTO = /^(left|center|right|balance|pretty|wrap|nowrap)$/;
 const PALAVRAS_DE_BORDA = /^(solid|dashed|double|none)$/;
 

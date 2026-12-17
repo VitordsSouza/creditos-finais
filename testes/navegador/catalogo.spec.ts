@@ -4,7 +4,8 @@ import { PORTA_DO_IMDB } from "./ambiente";
 import { capas, expect, noBanco, test } from "./base";
 
 const janela = (page: Page) => page.getByRole("dialog");
-const oferta = (page: Page) => page.getByRole("region", { name: "Catálogo de filmes e séries" });
+const oferta = (page: Page) =>
+  janela(page).getByRole("region", { name: "Catálogo de filmes e séries" });
 const titulo = (page: Page) => page.getByRole("combobox", { name: "Título" });
 const sugestoes = (page: Page) =>
   page.getByRole("listbox", { name: "Sugestões" }).getByRole("option");

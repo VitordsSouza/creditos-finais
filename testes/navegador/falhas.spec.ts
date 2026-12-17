@@ -24,10 +24,14 @@ test.describe("quando algo falha", () => {
     await page.route("**/*", (rota) =>
       rota.request().method() === "POST" ? rota.abort() : rota.fallback(),
     );
-    await page.getByRole("button", { name: "Carregar exemplos" }).click();
+    await page.getByRole("button", { name: "Ver com exemplos" }).click();
     await expect(page.getByRole("heading", { name: "Esta página não abriu" })).toBeVisible();
     await page.getByRole("button", { name: "Tentar de novo" }).click();
-    await expect(page.getByRole("heading", { name: "Sua coleção está vazia" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", {
+        name: "Guarde o primeiro filme, série ou jogo que você terminou",
+      }),
+    ).toBeVisible();
   });
 });
 

@@ -9,7 +9,9 @@ test.describe("sem chave de busca", () => {
 
   test("adiciona à mão e continua lá depois de recarregar", async ({ page }) => {
     await page.goto("/jogos");
-    await expect(page.getByRole("heading", { name: "Nenhum jogo ainda" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Guarde o primeiro jogo que você terminou" }),
+    ).toBeVisible();
 
     await page.getByRole("button", { name: "Adicionar", exact: true }).click();
     const janela = page.getByRole("dialog", { name: "Adicionar jogo" });
@@ -135,7 +137,9 @@ test("edita a nota, exclui com um clique e desfaz", async ({ page }) => {
 
   await page.getByRole("button", { name: "Editar" }).click();
   await page.getByRole("button", { name: "Excluir" }).click();
-  await expect(page.getByRole("heading", { name: "Nenhum jogo ainda" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Guarde o primeiro jogo que você terminou" }),
+  ).toBeVisible();
   await expect(page.getByText("Você excluiu Celeste.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Desfazer" })).toBeFocused();
   await page.keyboard.press("Enter");
@@ -160,7 +164,9 @@ test("o aviso de exclusão mostra só a última, e sai ao mudar de página", asy
   await expect(page).toHaveURL("/filmes-e-series");
   await expect(aviso).toHaveCount(0);
   await page.getByRole("link", { name: "Jogos" }).click();
-  await expect(page.getByRole("heading", { name: "Nenhum jogo ainda" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Guarde o primeiro jogo que você terminou" }),
+  ).toBeVisible();
   await expect(aviso).toHaveCount(0);
 });
 

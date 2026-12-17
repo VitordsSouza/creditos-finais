@@ -49,8 +49,10 @@ test("os completados 100% vêm primeiro, e a ordem vale dentro de cada grupo", a
 });
 
 test("em Filmes e séries só dá para escolher entre os dois", async ({ page }) => {
+  guardar({ tipo: "filme", titulo: "Duna" });
   await page.goto("/filmes-e-series");
   await page.getByRole("button", { name: "Séries 0" }).click();
+  await expect(page.getByText("Nenhum item combina com: séries.")).toBeVisible();
   await page.getByRole("button", { name: "Adicionar", exact: true }).click();
   const janela = page.getByRole("dialog", { name: "Adicionar filme ou série" });
   await expect(janela.getByRole("radio")).toHaveCount(2);
@@ -97,7 +99,7 @@ test("cada página sugere o que entra na lista e mostra só as que servem", asyn
 
 test("os exemplos de jogos não trazem filmes", async ({ page }) => {
   await page.goto("/jogos");
-  await page.getByRole("button", { name: "Carregar exemplos" }).click();
+  await page.getByRole("button", { name: "Ver com exemplos" }).click();
   await expect(page.getByRole("button", { name: /^Remover exemplos/ })).toBeVisible();
   expect(noBanco("select distinct tipo from itens")).toEqual([{ tipo: "jogo" }]);
 });

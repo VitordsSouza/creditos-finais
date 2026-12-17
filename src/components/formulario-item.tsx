@@ -308,7 +308,9 @@ function Campos({
         </fieldset>
       )}
 
-      {tipo !== "jogo" && <OfertaDoCatalogo />}
+      {tipo !== "jogo" && (
+        <OfertaDoCatalogo enquantoIsso="Você pode preencher à mão ou fechar esta janela: o download continua." />
+      )}
 
       <div className="flex items-start gap-4">
         {/* Confirma que a obra é a certa. Sem imagem, mostra a capa que o app desenha. */}

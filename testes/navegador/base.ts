@@ -14,14 +14,23 @@ export function noBanco(sql: string, ...valores: unknown[]) {
   }
 }
 
-export function guardar(item: { tipo?: string; titulo: string; nota?: number; cem?: boolean }) {
+export function guardar(item: {
+  tipo?: string;
+  titulo: string;
+  ano?: number;
+  nota?: number;
+  cem?: boolean;
+  terminado?: string;
+}) {
   noBanco(
-    `insert into itens (tipo, titulo, nota, completou_100, criado_em, alterado_em)
-     values (?, ?, ?, ?, 0, 0)`,
+    `insert into itens (tipo, titulo, ano, nota, completou_100, concluido_em, criado_em, alterado_em)
+     values (?, ?, ?, ?, ?, ?, 0, 0)`,
     item.tipo ?? "jogo",
     item.titulo,
+    item.ano ?? null,
     item.nota ?? null,
     item.cem ? 1 : 0,
+    item.terminado ?? null,
   );
 }
 

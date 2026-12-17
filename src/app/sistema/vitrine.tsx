@@ -191,6 +191,9 @@ export function Vitrine() {
             <option>Filmes, séries e jogos</option>
             <option>Só jogos</option>
           </Selecao>
+          <Selecao aria-label="Filtro em uso" ligada>
+            <option>Nota 9 ou mais</option>
+          </Selecao>
           <AreaDeTexto rotulo="Texto longo" rows={2} defaultValue="Revi no cinema." />
           <div className="grid grid-cols-[6rem_1fr] items-start gap-x-4">
             <Entrada

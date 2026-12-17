@@ -10,9 +10,11 @@ const achados = (page: Page) =>
 
 test("vazia, convida a começar, e os exemplos enchem a tela inteira", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Sua coleção está vazia" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Guarde o primeiro filme, série ou jogo que você terminou" }),
+  ).toBeVisible();
   await expect(destaque(page)).toHaveCount(0);
-  await page.getByRole("button", { name: "Carregar exemplos" }).click();
+  await page.getByRole("button", { name: "Ver com exemplos" }).click();
   await expect(destaque(page).getByRole("heading", { name: "Breaking Bad" })).toBeVisible();
   await expect(faixaDeNota(page)).toContainText("Elden Ring");
   await expect(page.getByRole("button", { name: "Tudo 12" })).toBeVisible();

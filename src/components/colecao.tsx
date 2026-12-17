@@ -4,51 +4,37 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { removerExemplos } from "@/app/acoes";
 import type { ItemDaColecao, ResumoLista } from "@/db/consultas";
-import type { Item } from "@/db/schema";
-import {
-  formatarNota,
-  NOME_TIPO,
-  resumoDaSecao,
-  TIPOS_DA_SECAO,
-  type Secao,
-  type Tipo,
-} from "@/lib/dominio";
+import { formatarNota, NOME_TIPO, resumoDaSecao, type Secao } from "@/lib/dominio";
 import { mudarEndereco } from "@/lib/endereco";
-import { Botao, Filtro } from "./botao";
+import { decadasDe, FAIXAS_DE_NOTA, GRUPOS, guardarOrdem, ORDENS, type Ordem } from "@/lib/filtros";
+import { BarraDaColecao, limparFiltros } from "./barra-da-colecao";
+import { Botao } from "./botao";
 import { Cabecalho } from "./cabecalho";
-import { Selecao } from "./campo";
 import { Capa, CapaEscolhivel } from "./capa";
 import { Ficha } from "./ficha";
 import { FormularioItem } from "./formulario-item";
 import { PrimeiroUso } from "./primeiro-uso";
 import { Nota } from "./selo";
 
-type Ordem = "recentes" | "nota" | "titulo";
-
-const COMPARAR: Record<Ordem, (a: Item, b: Item) => number> = {
-  recentes: (a, b) => b.id - a.id,
-  nota: (a, b) => (b.nota ?? -1) - (a.nota ?? -1) || a.titulo.localeCompare(b.titulo, "pt-BR"),
-  titulo: (a, b) => a.titulo.localeCompare(b.titulo, "pt-BR"),
-};
-
 export function Colecao({
   secao,
   titulo,
   itens,
   listas,
+  ordemInicial,
   painel,
 }: {
   secao: Secao;
   titulo: string;
   itens: ItemDaColecao[];
   listas: ResumoLista[];
+  /** A última escolhida nesta página. */
+  ordemInicial: Ordem;
   painel: React.ReactNode;
 }) {
   const endereco = useSearchParams();
-  const filtro: Tipo | "tudo" =
-    TIPOS_DA_SECAO[secao].find((t) => t === endereco.get("tipo")) ?? "tudo";
   const escolhido = Number(endereco.get("item")) || null;
-  const [ordem, setOrdem] = useState<Ordem>("recentes");
+  const [ordem, setOrdem] = useState(ordemInicial);
   const [aberto, setAberto] = useState<ItemDaColecao | null>(null);
   const [ocupado, iniciar] = useTransition();
 
@@ -62,17 +48,15 @@ export function Colecao({
       ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [escolhido, presente]);
 
-  const opcoes = [
-    { valor: "tudo" as const, nome: "Tudo", total: itens.length },
-    ...TIPOS_DA_SECAO[secao].map((t) => ({
-      valor: t,
-      nome: NOME_TIPO[t].varios,
-      total: itens.filter((i) => i.tipo === t).length,
-    })),
-  ];
-  const visiveis = itens
-    .filter((i) => filtro === "tudo" || i.tipo === filtro)
-    .sort(COMPARAR[ordem]);
+  // Um valor que não existe no endereço vale como nenhum filtro.
+  const decadas = decadasDe(itens);
+  const grupo = GRUPOS[secao].find((g) => g.valor === endereco.get("tipo"));
+  const faixa = FAIXAS_DE_NOTA.find((f) => f.valor === endereco.get("nota"));
+  const decada = decadas.find((d) => d.valor === endereco.get("decada"));
+  const ligados = [grupo, faixa, decada].flatMap((f) => f?.nome ?? []);
+
+  const semGrupo = itens.filter((i) => (!faixa || faixa.passa(i)) && (!decada || decada.passa(i)));
+  const visiveis = semGrupo.filter((i) => !grupo || grupo.passa(i)).sort(ORDENS[ordem].comparar);
   // Em jogos, os completados 100% vêm antes dos outros, qualquer que seja a ordem.
   const cem = visiveis.filter((i) => i.completou100);
   const outros = visiveis.filter((i) => !i.completou100);
@@ -91,7 +75,7 @@ export function Colecao({
             aria-pressed={marcado?.id === item.id}
             aria-label={`${item.titulo}, nota ${formatarNota(item.nota)}${item.completou100 ? ", completado 100%" : ""}`}
             onClick={() => mudarEndereco({ item: item.id })}
-            className="group block size-full scroll-mt-topo rounded-cartao text-left max-lg:scroll-mb-gaveta"
+            className="group block size-full scroll-mt-barra rounded-cartao text-left max-lg:scroll-mb-gaveta"
           >
             <CapaEscolhivel
               className="h-full cartao"
@@ -115,59 +99,75 @@ export function Colecao({
     </ul>
   );
 
+  if (itens.length === 0) {
+    return (
+      <>
+        <Cabecalho titulo={titulo}>{resumoDaSecao(secao, itens)}</Cabecalho>
+        <main className="pagina pt-6 pb-12">
+          <PrimeiroUso secao={secao} />
+          {listas.length > 0 && <div className="max-w-prose pt-12">{painel}</div>}
+        </main>
+      </>
+    );
+  }
+
   return (
     <>
       <Cabecalho titulo={titulo}>{resumoDaSecao(secao, itens)}</Cabecalho>
 
-      <div className="pagina grid gap-12 pt-6 pb-12 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="pagina grid gap-12 pt-3 pb-12 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <main>
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-            {secao === "jogos" ? (
-              itens.length > 0 && (
-                <h2 className="titulo text-subtitulo text-realce">Completados 100%</h2>
-              )
-            ) : (
-              <div role="group" aria-label="Filtrar por tipo" className="flex flex-wrap gap-2">
-                {opcoes.map((o) => (
-                  <Filtro
-                    key={o.valor}
-                    nome={o.nome}
-                    total={o.total}
-                    ligado={filtro === o.valor}
-                    onClick={() => mudarEndereco({ tipo: o.valor === "tudo" ? null : o.valor })}
-                  />
-                ))}
-              </div>
-            )}
-            <div className="ml-auto">
-              <Selecao
-                aria-label="Ordenar por"
-                value={ordem}
-                onChange={(e) => setOrdem(e.target.value as Ordem)}
-              >
-                <option value="recentes">Adicionados por último</option>
-                <option value="nota">Maior nota</option>
-                <option value="titulo">Título</option>
-              </Selecao>
-            </div>
-          </div>
+          <BarraDaColecao
+            secao={secao}
+            grupos={[
+              { valor: "", nome: "Tudo", total: semGrupo.length },
+              ...GRUPOS[secao].map((g) => ({ ...g, total: semGrupo.filter(g.passa).length })),
+            ]}
+            grupo={grupo?.valor ?? ""}
+            faixas={FAIXAS_DE_NOTA}
+            faixa={faixa?.valor ?? ""}
+            decadas={decadas}
+            decada={decada?.valor ?? ""}
+            ordem={ordem}
+            aoOrdenar={(nova) => {
+              setOrdem(nova);
+              guardarOrdem(secao, nova);
+            }}
+            resultado={
+              (faixa || decada) && visiveis.length > 0
+                ? `${visiveis.length} de ${itens.length}`
+                : null
+            }
+          />
 
-          {itens.length === 0 ? (
-            <PrimeiroUso secao={secao} />
-          ) : secao === "jogos" ? (
+          {visiveis.length === 0 ? (
+            <div className="max-w-prose py-6">
+              <h2 className="titulo text-subtitulo text-realce">Nada com esses filtros</h2>
+              <p className="mt-2 text-suave">
+                Nenhum item combina com: {ligados.join(", ").toLowerCase()}.
+              </p>
+              <Botao onClick={() => limparFiltros(secao)} className="mt-4">
+                Limpar filtros
+              </Botao>
+            </div>
+          ) : secao === "jogos" && !grupo ? (
             <>
-              {cem.length > 0 ? (
-                grade(cem)
-              ) : (
-                <p className="text-suave">
-                  Nenhum ainda. Marque “Completei 100% deste jogo” ao adicionar ou editar.
-                </p>
+              {(cem.length > 0 || ligados.length === 0) && (
+                <section aria-labelledby="titulo-cem" className="mb-8">
+                  <h2 id="titulo-cem" className="mt-3 mb-4 titulo text-subtitulo text-realce">
+                    Completados 100%
+                  </h2>
+                  {cem.length > 0 ? (
+                    grade(cem)
+                  ) : (
+                    <p className="text-suave">
+                      Nenhum ainda. Marque “Completei 100% deste jogo” ao adicionar ou editar.
+                    </p>
+                  )}
+                </section>
               )}
               {outros.length > 0 && (
-                <section
-                  aria-labelledby="titulo-outros"
-                  className="mt-8 border-t border-linha pt-6"
-                >
+                <section aria-labelledby="titulo-outros" className="border-t border-linha pt-6">
                   <h2 id="titulo-outros" className="mb-4 titulo text-subtitulo text-realce">
                     Outros jogos
                   </h2>
@@ -175,12 +175,8 @@ export function Colecao({
                 </section>
               )}
             </>
-          ) : visiveis.length === 0 ? (
-            <p className="py-6 text-suave">
-              Nada em {filtro !== "tudo" && NOME_TIPO[filtro].varios.toLowerCase()} por enquanto.
-            </p>
           ) : (
-            grade(visiveis)
+            <div className="pt-3">{grade(visiveis)}</div>
           )}
 
           {exemplos > 0 && (
@@ -194,7 +190,7 @@ export function Colecao({
             </Botao>
           )}
         </main>
-        <div className="grid content-start gap-12 lg:block lg:space-y-12">
+        <div className="grid content-start gap-12 lg:block lg:space-y-12 lg:pt-3">
           {painel}
           {naFicha && (
             <Ficha

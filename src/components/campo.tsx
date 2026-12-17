@@ -101,9 +101,21 @@ export function CampoDeBusca(props: Omit<ComponentProps<"input">, "type" | "clas
 export function Selecao({
   rotulo,
   erro,
+  ligada,
   ...resto
-}: Partial<Comum> & Omit<ComponentProps<"select">, "className">) {
-  if (!rotulo) return <select className={`${CAIXA} text-corpo`} {...resto} />;
+}: Partial<Comum> & {
+  /** Um filtro em uso: ganha a moldura forte. */
+  ligada?: boolean;
+} & Omit<ComponentProps<"select">, "className">) {
+  if (!rotulo) {
+    return (
+      <select
+        data-ligada={ligada || undefined}
+        className={`${CAIXA} text-corpo data-ligada:border-texto data-ligada:font-semibold data-ligada:ring-1 data-ligada:ring-texto data-ligada:ring-inset`}
+        {...resto}
+      />
+    );
+  }
   return (
     <ComRotulo rotulo={rotulo} erro={erro}>
       {(ligar) => <select className={`${CAIXA} text-corpo`} {...ligar} {...resto} />}
