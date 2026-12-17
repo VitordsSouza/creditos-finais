@@ -228,6 +228,24 @@
   }
 }
 
+/* A barra de um download. Sem isto, cada navegador usa a própria cor. */
+@utility andamento {
+  appearance: none;
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: var(--radius-pleno);
+  background: var(--linha);
+  &::-webkit-progress-bar {
+    background: var(--linha);
+  }
+  &::-webkit-progress-value {
+    background: var(--secundaria);
+  }
+  &::-moz-progress-bar {
+    background: var(--secundaria);
+  }
+}
+
 /* A largura e as margens laterais de toda página. */
 @utility pagina {
   margin-inline: auto;

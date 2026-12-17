@@ -1,11 +1,12 @@
 "use server";
 
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { lerColecao } from "@/db/consultas";
 import { itens, listas, posicoes, vinculos, type Item } from "@/db/schema";
+import { montarCatalogo } from "@/lib/catalogo";
 import {
   FILTROS,
   TIERS,
@@ -92,7 +93,7 @@ export async function salvarItem(
 
     // O formulário manda no vínculo da busca. O da Steam só sai se deixar de ser um jogo.
     const trocaveis: Vinculo["fonte"][] =
-      tipo === "jogo" ? ["tmdb", "igdb"] : ["tmdb", "igdb", "steam"];
+      tipo === "jogo" ? ["imdb", "tmdb", "igdb"] : ["imdb", "tmdb", "igdb", "steam"];
     tx.delete(vinculos)
       .where(and(eq(vinculos.itemId, id), inArray(vinculos.fonte, trocaveis)))
       .run();
@@ -106,6 +107,22 @@ export async function salvarItem(
   // Também na recusa: se o item entrou por outra aba, a tela passa a conhecê-lo e mostra o aviso.
   refresh();
   return resultado;
+}
+
+/** A capa que chegou depois de o item ser salvo. Não troca uma que a pessoa tenha posto. */
+export async function guardarCapa(id: number, capaUrl: string) {
+  if (!/^https?:\/\//i.test(capaUrl)) return;
+  getDb()
+    .update(itens)
+    .set({ capaUrl })
+    .where(and(eq(itens.id, id), isNull(itens.capaUrl)))
+    .run();
+  refresh();
+}
+
+/** Começa e volta logo. O andamento vem de /api/catalogo. */
+export async function baixarCatalogo() {
+  montarCatalogo();
 }
 
 /** Só a nota, sem abrir o formulário. Como em qualquer edição, o item deixa de ser um exemplo. */

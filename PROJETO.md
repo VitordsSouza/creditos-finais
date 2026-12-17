@@ -3,7 +3,7 @@
 Este arquivo conta o que é o projeto, em que pé está, o que vem a seguir e por que cada decisão foi
 tomada. É atualizado no fim de cada etapa. Para instalar e rodar, veja o [README](README.md).
 
-Última atualização: 16/12/2026. Etapas 1 a 4, 4B e 4C concluídas. Etapa atual: **5, Adicionar e editar** (construída; falta o teste com buscas reais). Desenho da **5B, Catálogo de filmes e séries**, à espera de aprovação.
+Última atualização: 16/12/2026. Etapas 1 a 4, 4B e 4C concluídas. Etapa atual: **5, Adicionar e editar** (construída; falta o teste com buscas de jogos, que depende do IGDB). A **5B, Catálogo de filmes e séries**, está construída e espera o uso de verdade.
 
 ## O que é
 
@@ -30,7 +30,7 @@ pela sua etapa do plano.
 | Tela inicial e busca na coleção | Funcionam | Testar com muitos itens e com capas reais |
 | Páginas Filmes e séries e Jogos | Funcionam | Testar com muitos itens |
 | Adicionar e editar | Funciona pelo teclado, em sequência, e a exclusão pode ser desfeita | Cadastrar 20 itens reais |
-| Busca de filmes e séries (TMDB) | Pronta, só testada com respostas simuladas | Chave e teste real |
+| Busca de filmes e séries | Funciona sem chave, com o catálogo do IMDb. Testada com 52 títulos reais | Capas de filmes, que pedem a chave do OMDb ou do TMDB |
 | Busca de jogos (IGDB) | Pronta, só testada com respostas simuladas | Credencial e teste real |
 | Ficha do item | Funciona | Revisão de conteúdo e desenho |
 | Tier lists | Funcionam com mouse, botões e teclado | Renomear lista, conforto com muitos itens |
@@ -44,6 +44,8 @@ Pontos fracos conhecidos da base:
 - **A cópia de segurança é manual** e fica no mesmo computador. Se o disco falhar, as duas se perdem.
 - **Falha ao criar uma tier list perde o nome digitado.** Se o app estiver fechado na hora, a tela de erro
   toma o lugar do formulário. O cadastro de itens não tem esse problema.
+- **A página leva um terço de segundo para responder depois de aparecer.** Um clique dado nesse instante se perde. Fica para a etapa 10.
+- **Uma capa apagada de propósito volta.** Em itens do catálogo, o app procura uma vez por dia as capas que faltam.
 - **Alerta conhecido nas ferramentas.** O `npm audit` acusa 4 avisos moderados no `drizzle-kit`, usado só para
   criar migrações. O app em si não tem nenhum.
 - **As capas só são renovadas ou apagadas com o app em uso.** Se ele ficar meses fechado, as vencidas continuam
@@ -298,24 +300,24 @@ Pronta quando: 20 itens reais foram cadastrados sem precisar corrigir nada à m�
 Conferido com buscas simuladas: cada problema encontrado virou teste, e as telas foram vistas nos dois modos e em janela estreita. São
 251 testes de regras e 51 no navegador. Falta a parte do TMDB e do IGDB de verdade, e com ela o critério acima.
 
-### 5B. Catálogo de filmes e séries (desenho à espera de aprovação)
+### 5B. Catálogo de filmes e séries (construída, à espera do uso de verdade)
 
 Pedida em 16/12/2026, porque a chave do TMDB demora a sair. A busca de filmes e séries passa a usar um catálogo no próprio computador, montado
 com os arquivos abertos do IMDb. Os jogos continuam no IGDB.
 
-**O que foi medido**, com o começo dos arquivos (até 40 MB de cada um, sem baixar tudo):
+**O que foi medido no desenho**, com o começo dos arquivos (até 40 MB de cada um, sem baixar tudo):
 
 - Têm título brasileiro 95,7% das obras com mais de 10 mil votos, 75,6% das com mais de mil e 27,8% das com mais de 25.
 - Em um protótipo com 151 mil obras, 23 de 26 buscas em português e inglês trouxeram a obra esperada em primeiro lugar, em cerca de 5 ms ou menos.
 - As outras três: "podreoso chefao", errado de propósito, não achou nada; "o" e "it" são curtas demais para ter uma resposta certa na amostra.
 
-**O que entra.** Filmes, filmes para TV, especiais, séries e minisséries com pelo menos 25 votos, sem conteúdo adulto. A estimativa é de 460 mil obras em
-70 MB. Curtas, episódios e o que tiver menos votos ficam de fora e podem ser preenchidos à mão.
+**O que entra.** Filmes, filmes para TV, especiais, séries e minisséries com pelo menos 25 votos, sem conteúdo adulto. São 395 mil obras em
+64 MB. Curtas, episódios e o que tiver menos votos ficam de fora e podem ser preenchidos à mão.
 
 **Montar e atualizar.**
 
 - Na primeira vez, a janela de adicionar explica e oferece "Baixar catálogo", dizendo o tamanho: 770 MB. O mesmo pode ser feito com `npm run catalogo`.
-- Os arquivos são lidos enquanto chegam, sem ficar guardados. Pela amostra, são poucos minutos nesta conexão.
+- Os arquivos são lidos enquanto chegam, sem ficar guardados. Nesta conexão levou 1 min 36 s. Se a internet cair, o download continua de onde parou.
 - O app continua funcionando durante a montagem, com o andamento à vista. O catálogo novo só entra no lugar do antigo quando está completo.
 - Nada se atualiza sozinho. O rodapé mostra a data do catálogo e o botão "Atualizar".
 - Fica em `data/catalogo.db`, separado da coleção e fora das cópias de segurança, porque pode ser refeito.
@@ -324,7 +326,8 @@ com os arquivos abertos do IMDb. Os jogos continuam no IGDB.
 
 - Ignora acentos, maiúsculas e pontuação, e aceita a última palavra pela metade.
 - Procura no título brasileiro, no de Portugal, no original e no internacional. Mostra o brasileiro; se não houver, o internacional.
-- Título igual ao digitado vem primeiro, depois os que começam igual. Entre eles, os mais votados.
+- Título igual ao digitado vem primeiro, depois os que começam igual. Entre eles, os mais votados. O artigo do começo não conta.
+- "duna parte 2" acha "Duna: Parte Dois", e "duna 1984" escolhe pelo ano.
 - Cada sugestão mostra título, ano e título original, com a capa desenhada pelo app. Pedir oito capas a cada letra gastaria o limite diário do OMDb.
 
 **Capas.** Só a da obra escolhida é procurada, pelo código do IMDb. O foco vai para a nota sem esperar. Se o item for salvo antes, a capa entra depois.
@@ -348,9 +351,11 @@ com o projeto, e o rodapé ganha os créditos do IMDb e do TVmaze.
 
 **Fica de fora.** Corrigir erros de digitação na busca, sinopse, elenco, nota do IMDb e jogos.
 
-**Ainda não conferido.** O tamanho final, a qualidade em obras posteriores a 2006 (a amostra não chega lá) e as capas do OMDb, que dependem da chave.
-
 Pronta quando: 20 filmes e séries de verdade foram cadastrados com título e ano certos, sem chave nenhuma e sem corrigir nada à mão.
+
+Conferido com o catálogo completo: 52 buscas de filmes e séries reais, de 1957 a 2025, trouxeram a obra certa em primeiro lugar, com o ano certo, em
+15 ms (mediana). A primeira rodada errou três, o que levou às regras do artigo e dos números. O TVmaze entregou as três capas de séries pedidas. São 281 testes
+de regras e 56 no navegador, com um IMDb de mentira. Não conferido: as capas do OMDb e do TMDB, que dependem das chaves.
 
 ### 6. Coleção
 
@@ -431,13 +436,13 @@ Pronta quando: os dois tipos funcionam em todas as telas que já existem.
 | 16/12/2026 | Visual moderno, no estilo do IMDb, no lugar dos anos 70 | Pedido de quem é dono do projeto. A paleta é a mesma |
 | 16/12/2026 | O app abre no modo escuro | É o da proposta aprovada. Quem já escolheu um modo continua com ele |
 | 16/12/2026 | Excluir um item não pede confirmação | Com "Desfazer", a confirmação só atrasa. Excluir uma tier list continua como estava |
+| 16/12/2026 | Catálogo próprio de filmes e séries, com os arquivos abertos do IMDb | A chave do TMDB demora a sair. Funciona sem chave, sem internet e para cada pessoa que instalar |
+| 16/12/2026 | Só entram no catálogo obras com 25 votos ou mais | Com 100, cairia quase à metade, mas sumiriam obras menos conhecidas, inclusive brasileiras |
 | 16/12/2026 | Nome: Créditos Finais | O que aparece quando um filme, série ou jogo termina |
 
 ## Decisões em aberto
 
-| Pergunta | Etapa | Sugestão |
-| --- | --- | --- |
-| Qual o mínimo de votos para entrar no catálogo? | 5B | 25. Com 100 ele cairia quase à metade, mas sumiriam obras menos conhecidas, inclusive brasileiras |
+Nenhuma no momento.
 
 ## Mapa do código
 
@@ -448,13 +453,13 @@ Next.js 16, React 19, TypeScript, Tailwind 4, SQLite com Drizzle e dnd-kit para 
 | `src/app/` | Páginas, estilos globais, ações que gravam no banco (`acoes.ts`) e as rotas de busca e de capas (`api/`) |
 | `src/components/` | Telas (topo, início, coleção, ficha, formulário, quadro) e as peças do sistema visual (`botao`, `campo`, `aviso`, `janela`, `capa`, `selo`) |
 | `src/app/globals.css` | As cores e medidas do sistema visual |
-| `src/lib/` | Regras (`dominio.ts`, `nota.ts`, `quadro.ts`, `repetidos.ts`), integrações (`tmdb.ts`, `igdb.ts`) e capas (`capas.ts`) |
+| `src/lib/` | Regras (`dominio.ts`, `nota.ts`, `quadro.ts`, `repetidos.ts`), buscas (`catalogo.ts`, `igdb.ts`, `tmdb.ts`) e capas (`capa-da-obra.ts`, `capas.ts`) |
 | `public/exemplos/` | Ilustrações dos itens de exemplo. O nome do arquivo sai do título (`ilustracoes.ts`) |
 | `src/db/` | Estrutura do banco (`schema.ts`) e leituras (`consultas.ts`) |
 | `drizzle/` | Migrações, aplicadas sozinhas quando o app abre |
-| `data/` | O banco de dados e as capas baixadas (`capas/`). Pessoal, nunca compartilhar |
+| `data/` | O banco de dados, o catálogo (`catalogo.db`) e as capas baixadas (`capas/`). Pessoal, nunca compartilhar |
 | `backups/` | Cópias de segurança do banco. Pessoais também |
-| `scripts/` | Cópia e restauração do banco |
+| `scripts/` | Cópia e restauração do banco, e montagem do catálogo |
 | `testes/` | `regras/`, rápidos e sem navegador, e `navegador/`, com o app de verdade |
 
 Os nomes no código estão em português. Antes de mexer no Next.js, leia o `AGENTS.md`: esta versão mudou
@@ -503,3 +508,6 @@ Nada aqui está prometido. Entra em uma etapa só se for combinado.
   "Desfazer" ao excluir e pergunta antes de descartar. O banco não mudou. O teste com 20 títulos reais espera as chaves do TMDB e do IGDB.
 - **16/12/2026.** Desenho da etapa 5B: catálogo próprio de filmes e séries, com os arquivos abertos do IMDb, para não depender da chave do TMDB. Testado em amostra e
   à espera de aprovação.
+- **16/12/2026.** Etapa 5B construída: catálogo de filmes e séries no próprio computador, busca sem chave e capa procurada depois da escolha. O banco da
+  coleção não mudou. O primeiro download caiu, provavelmente porque o
+  computador entrou em espera naquele momento; agora ele tenta continuar de onde parou.

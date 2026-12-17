@@ -15,24 +15,25 @@ type Resultado = {
   poster_path: string | null;
 };
 
-export async function buscarNoTmdb(tipo: TipoTmdb, texto: string): Promise<Achado[]> {
-  const chave = process.env.TMDB_TOKEN?.trim();
-  if (!chave) {
-    throw new ErroDeBusca(
-      "A busca está desligada: falta a chave do TMDB no arquivo .env.local. Dá para preencher à mão.",
-    );
-  }
+export const temTmdb = () => Boolean(process.env.TMDB_TOKEN?.trim());
 
-  const url = new URL(`https://api.themoviedb.org/3/search/${CAMINHO[tipo]}`);
-  url.searchParams.set("query", texto);
-  url.searchParams.set("language", "pt-BR");
-  url.searchParams.set("include_adult", "false");
+export async function pedirAoTmdb(caminho: string, parametros: Record<string, string>) {
+  const chave = process.env.TMDB_TOKEN?.trim() ?? "";
+  const url = new URL(`https://api.themoviedb.org/3${caminho}`);
+  url.search = String(new URLSearchParams({ ...parametros, language: "pt-BR" }));
   // O TMDB dá duas credenciais: o token longo (um JWT, com pontos) e a chave curta. As duas servem.
   const ehToken = chave.includes(".");
   if (!ehToken) url.searchParams.set("api_key", chave);
 
-  const resposta = await pedir("TMDB", url, {
+  return pedir("TMDB", url, {
     headers: ehToken ? { Authorization: `Bearer ${chave}` } : undefined,
+  });
+}
+
+export async function buscarNoTmdb(tipo: TipoTmdb, texto: string): Promise<Achado[]> {
+  const resposta = await pedirAoTmdb(`/search/${CAMINHO[tipo]}`, {
+    query: texto,
+    include_adult: "false",
   });
   if (resposta.status === 401) {
     throw new ErroDeBusca("O TMDB recusou a chave. Confira o TMDB_TOKEN no arquivo .env.local.");

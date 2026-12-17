@@ -2,12 +2,13 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import type { Achado, RespostaBusca } from "@/lib/busca";
+import { useCatalogo } from "@/lib/catalogo-na-tela";
 import type { Tipo } from "@/lib/dominio";
 import { Entrada } from "./campo";
 import { Capa } from "./capa";
 
-const ESPERA = 350;
-const FONTE: Record<Tipo, string> = { filme: "TMDB", serie: "TMDB", jogo: "IGDB" };
+/** O catálogo fica neste computador e responde na hora; o IGDB é um site, com limite de pedidos. */
+const ESPERA: Record<Tipo, number> = { filme: 150, serie: 150, jogo: 350 };
 
 /** Campo de título que sugere filmes, séries e jogos enquanto a pessoa digita. */
 export function CampoTitulo({
@@ -33,8 +34,9 @@ export function CampoTitulo({
 
   const texto = digitado.trim();
   const busca = texto.length >= 2;
-  // Muda com o texto e com o tipo: trocar de Filme para Série refaz a busca.
-  const chave = `${tipo}:${texto}`;
+  const versao = useCatalogo()?.pronto?.quando;
+  // Trocar de Filme para Série refaz a busca, e o catálogo ficar pronto também.
+  const chave = `${tipo}:${versao}:${texto}`;
 
   useEffect(() => {
     if (!busca) return;
@@ -52,7 +54,7 @@ export function CampoTitulo({
       if (controle.signal.aborted) return;
       setResposta({ chave, tipo, corpo });
       setAtivo(-1);
-    }, ESPERA);
+    }, ESPERA[tipo]);
     return () => {
       clearTimeout(espera);
       controle.abort();
@@ -102,9 +104,9 @@ export function CampoTitulo({
   const aviso =
     erro ??
     (buscando
-      ? `Buscando no ${FONTE[tipo]}…`
+      ? "Buscando…"
       : corpo && achados.length === 0
-        ? `Nada encontrado no ${FONTE[tipo]}. Dá para preencher à mão.`
+        ? "Nada encontrado. Dá para preencher à mão."
         : undefined);
 
   return (
@@ -136,7 +138,7 @@ export function CampoTitulo({
         <ul
           id={`${id}-lista`}
           role="listbox"
-          aria-label={`Sugestões do ${FONTE[tipo]}`}
+          aria-label="Sugestões"
           className="absolute inset-x-0 top-full z-10 mt-1 max-h-80 overflow-y-auto cartao border border-suave"
         >
           {achados.map((a, i) => (

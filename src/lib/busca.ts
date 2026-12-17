@@ -13,6 +13,16 @@ export type Achado = {
 
 export type RespostaBusca = { resultados: Achado[] } | { erro: string };
 
+export type SituacaoDoCatalogo = {
+  /** "quando" é a data dos dados do IMDb, não a do download. */
+  pronto: { quando: number; total: number } | null;
+  /** Só enquanto está sendo baixado. */
+  porcento: number | null;
+  erro: string | null;
+  /** Sem catálogo e sem a chave do TMDB, não há onde procurar filmes e séries. */
+  semBusca: boolean;
+};
+
 /** Erro cuja mensagem pode ir direto para a tela. */
 export class ErroDeBusca extends Error {}
 

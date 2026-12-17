@@ -31,7 +31,7 @@ export const vinculos = sqliteTable(
       .notNull()
       .references(() => itens.id, { onDelete: "cascade" }),
     fonte: text({ enum: FONTES }).notNull(),
-    /** O código na fonte. No TMDB leva o tipo, pois filmes e séries repetem números: "movie/550". */
+    /** O código na fonte. No TMDB e no IMDb leva o tipo: "movie/550", "filme/tt0137523". */
     codigo: text().notNull(),
   },
   (t) => [

@@ -3,6 +3,7 @@ import { Libre_Franklin } from "next/font/google";
 import Image from "next/image";
 import { Suspense } from "react";
 import { AvisoDeExclusao } from "@/components/aviso-de-exclusao";
+import { SituacaoDoCatalogo } from "@/components/catalogo";
 import { InlineScript } from "@/components/inline-script";
 import { Topo } from "@/components/topo";
 import "./globals.css";
@@ -34,22 +35,37 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-dvh">
         <Topo />
         {children}
-        {/* Crédito exigido pelo TMDB. O logo não pode mudar de cor nem de proporção. */}
-        <footer className="pagina flex flex-wrap items-center gap-x-4 py-8 text-detalhe text-suave">
-          <a href="https://www.themoviedb.org" className="inline-flex min-h-11 items-center">
-            <Image src="/tmdb.svg" alt="TMDB" width={108} height={14} unoptimized />
-          </a>
-          <p>
-            Dados e capas de filmes e séries.{" "}
-            <span lang="en">
-              This product uses the TMDB API but is not endorsed or certified by TMDB.
-            </span>{" "}
-            Dados e capas de jogos:{" "}
-            <a href="https://www.igdb.com" className="underline underline-offset-4">
-              IGDB
+        <footer className="pagina py-8 text-detalhe text-suave">
+          <SituacaoDoCatalogo />
+          {/* Créditos exigidos por cada fonte. O logo do TMDB não pode mudar de cor nem de proporção. */}
+          <div className="flex flex-wrap items-center gap-x-4">
+            <a href="https://www.themoviedb.org" className="inline-flex min-h-11 items-center">
+              <Image src="/tmdb.svg" alt="TMDB" width={108} height={14} unoptimized />
             </a>
-            .
-          </p>
+            <p lang="en">
+              This product uses the TMDB API but is not endorsed or certified by TMDB. Information
+              courtesy of{" "}
+              <a href="https://www.imdb.com" className="underline underline-offset-4">
+                IMDb
+              </a>{" "}
+              (https://www.imdb.com). Used with permission.
+            </p>
+            <p>
+              Capas de{" "}
+              <a href="https://www.tvmaze.com" className="underline underline-offset-4">
+                TVmaze
+              </a>{" "}
+              e{" "}
+              <a href="https://www.omdbapi.com" className="underline underline-offset-4">
+                OMDb
+              </a>
+              . Jogos:{" "}
+              <a href="https://www.igdb.com" className="underline underline-offset-4">
+                IGDB
+              </a>
+              .
+            </p>
+          </div>
         </footer>
         <Suspense>
           <AvisoDeExclusao />

@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { capas, expect, guardar, noBanco, test } from "./base";
 
 const sugestoes = (page: Page) =>
-  page.getByRole("listbox", { name: "Sugestões do TMDB" }).getByRole("option");
+  page.getByRole("listbox", { name: "Sugestões" }).getByRole("option");
 
 test.describe("sem chave de busca", () => {
   test.use({ erroEsperado: /status of 502/ });

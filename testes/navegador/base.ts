@@ -1,6 +1,7 @@
 import { test as base, expect, type Page } from "@playwright/test";
 import Database from "better-sqlite3";
-import { BANCO_DE_TESTE } from "./ambiente";
+import fs from "node:fs";
+import { BANCO_DE_TESTE, CATALOGO_DE_TESTE } from "./ambiente";
 
 /** Roda um comando no banco de teste e devolve as linhas, se houver. */
 export function noBanco(sql: string, ...valores: unknown[]) {
@@ -37,6 +38,7 @@ export const test = base.extend<{ erroEsperado: RegExp | null; limpo: void }>({
       for (const tabela of ["vinculos", "posicoes", "listas", "itens", "sqlite_sequence"]) {
         noBanco(`delete from ${tabela}`);
       }
+      fs.rmSync(CATALOGO_DE_TESTE, { force: true });
       const erros: string[] = [];
       page.on("pageerror", (e) => erros.push(e.message));
       page.on("console", (m) => {

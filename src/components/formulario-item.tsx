@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { flushSync } from "react-dom";
-import { excluirItem, salvarItem } from "@/app/acoes";
+import { excluirItem, guardarCapa, salvarItem } from "@/app/acoes";
 import type { ItemDaColecao } from "@/db/consultas";
+import type { Achado } from "@/lib/busca";
 import {
   formatarNota,
   NOME_TIPO,
@@ -33,6 +34,7 @@ import {
 import { CampoNota } from "./campo-nota";
 import { CampoTitulo } from "./campo-titulo";
 import { Capa } from "./capa";
+import { OfertaDoCatalogo } from "./catalogo";
 import { Janela } from "./janela";
 
 const ARTIGO: Record<Tipo, string> = { filme: "um filme", serie: "uma série", jogo: "um jogo" };
@@ -41,6 +43,16 @@ const TITULO_AO_ADICIONAR: Record<Secao, string> = {
   filmesESeries: "Adicionar filme ou série",
   jogos: "Adicionar jogo",
 };
+
+/** Nulo quando não há capa ou a busca falhou: o item entra do mesmo jeito. */
+async function pedirCapa(codigo: string): Promise<string | null> {
+  try {
+    const resposta = await fetch(`/api/capa-da-obra?${new URLSearchParams({ codigo })}`);
+    return ((await resposta.json()) as { capaUrl: string | null }).capaUrl;
+  } catch {
+    return null;
+  }
+}
 
 type Guardado = { id: number; tipo: Tipo };
 
@@ -171,6 +183,9 @@ function Campos({
   const [ligado, setLigado] = useState<Vinculo | null>(
     item?.vinculos.find((v) => vinculoServe(item.tipo, v)) ?? null,
   );
+  // A capa do catálogo chega depois da escolha. Guarda a promessa para o caso de salvarem antes.
+  const [procurandoCapa, setProcurandoCapa] = useState(false);
+  const capaPedida = useRef<{ codigo: string; capa: Promise<string | null> } | null>(null);
   // Só o título igual é dúvida: espera a pessoa terminar de escrever para perguntar.
   const [conferir, setConferir] = useState(false);
   // "Adicionar mesmo assim" repete a escolha feita antes do aviso.
@@ -191,6 +206,21 @@ function Campos({
   const corrigir = (campo: string) => {
     if (erroEm(campo)) setErro(undefined);
   };
+
+  function procurarCapa({ vinculo, capaUrl }: Achado) {
+    const pedida =
+      vinculo.fonte === "imdb" && !capaUrl
+        ? { codigo: vinculo.codigo, capa: pedirCapa(vinculo.codigo) }
+        : null;
+    capaPedida.current = pedida;
+    setProcurandoCapa(pedida !== null);
+    void pedida?.capa.then((capa) => {
+      // Enquanto isso, a pessoa pode ter escolhido outra obra ou colado um link.
+      if (capaPedida.current !== pedida) return;
+      setProcurandoCapa(false);
+      if (capa) setCapaUrl((atual) => atual || capa);
+    });
+  }
 
   function enviar(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -216,6 +246,12 @@ function Campos({
       try {
         const { id, erro, campo } = await salvarItem(item?.id ?? null, dados, { mesmoAssim });
         if (id !== undefined) {
+          const pedida = capaPedida.current;
+          if (!dados.get("capaUrl") && pedida && pedida.codigo === dados.get("codigo")) {
+            void pedida.capa
+              .then((capa) => (capa ? guardarCapa(id, capa) : undefined))
+              .catch(() => {});
+          }
           return aoSalvar({ id, tipo, titulo: titulo.trim() }, continuar.current);
         }
         if (campo === "capaUrl") flushSync(() => setTrocandoCapa(true));
@@ -272,6 +308,8 @@ function Campos({
         </fieldset>
       )}
 
+      {tipo !== "jogo" && <OfertaDoCatalogo />}
+
       <div className="flex items-start gap-4">
         {/* Confirma que a obra é a certa. Sem imagem, mostra a capa que o app desenha. */}
         <div aria-hidden className="w-20 shrink-0 sm:w-24">
@@ -308,6 +346,7 @@ function Campos({
                   setConferir(true);
                   setErro(undefined);
                 });
+                procurarCapa(achado);
                 // O próximo passo é a nota, a não ser que o item já exista.
                 if (caixaDoAviso.current) caixaDoAviso.current.focus();
                 else focarCampo(formulario.current!, "nota");
@@ -342,6 +381,9 @@ function Campos({
               <Botao variante="apoio" onClick={() => setTrocandoCapa(true)}>
                 Trocar capa
               </Botao>
+              <p role="status" className="text-detalhe text-suave empty:hidden">
+                {procurandoCapa && "Procurando a capa…"}
+              </p>
             </div>
           )}
         </div>

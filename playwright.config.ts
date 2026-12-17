@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import { BANCO_DE_TESTE, ENDERECO, PORTA } from "./testes/navegador/ambiente";
+import { BANCO_DE_TESTE, ENDERECO, PORTA, PORTA_DO_IMDB } from "./testes/navegador/ambiente";
 
 export default defineConfig({
   testDir: "testes/navegador",
@@ -20,8 +20,10 @@ export default defineConfig({
     timeout: 120_000,
     env: {
       BANCO_ARQUIVO: BANCO_DE_TESTE,
+      CATALOGO_ORIGEM: `http://127.0.0.1:${PORTA_DO_IMDB}`,
       // Em branco de propósito: os testes não gastam nem dependem das chaves de ninguém.
       TMDB_TOKEN: "",
+      OMDB_KEY: "",
       IGDB_CLIENT_ID: "",
       IGDB_CLIENT_SECRET: "",
     },

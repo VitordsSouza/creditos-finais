@@ -10,6 +10,7 @@
     "dev": "next dev -H 127.0.0.1",
     "build": "next build",
     "start": "next start -H 127.0.0.1",
+    "catalogo": "node scripts/catalogo.ts",
     "copia": "node scripts/copias.ts copiar",
     "restaurar": "node scripts/copias.ts restaurar",
     "conferir": "next typegen && tsc --noEmit && eslint . && prettier --check . && npm run testes && npm run testes:navegador",

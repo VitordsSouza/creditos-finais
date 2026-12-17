@@ -87,8 +87,6 @@ test("TMDB: cada problema tem a sua mensagem", async () => {
   await expect(tmdb("filme", "x")).rejects.toThrow("está com problemas");
   rede.mockRejectedValueOnce(new TypeError("sem internet"));
   await expect(tmdb("filme", "x")).rejects.toThrow("não respondeu");
-  vi.stubEnv("TMDB_TOKEN", " ");
-  await expect(tmdb("filme", "x")).rejects.toThrow("falta a chave");
   expect(rede).toHaveBeenCalledTimes(3);
 });
 

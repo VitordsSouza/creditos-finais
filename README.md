@@ -19,8 +19,20 @@ outros aparelhos da rede não conseguem acessar. Nas próximas vezes, basta `npm
 
 ## Busca automática
 
-Filmes e séries vêm do TMDB. Crie uma chave gratuita em https://www.themoviedb.org/settings/api e cole o
-"API Read Access Token" em `.env.local`:
+Filmes e séries vêm de um catálogo no próprio computador, montado com os
+[arquivos abertos do IMDb](https://developer.imdb.com/non-commercial-datasets/). Não precisa de chave: clique em
+"Baixar catálogo" na janela de adicionar, ou rode `npm run catalogo`. São 770 MB de download, que viram uns 65 MB no
+disco. Para trazer os lançamentos, use "Atualizar" no rodapé. O computador não pode entrar em espera durante o download.
+
+As capas das séries vêm do TVmaze, sem chave. Para ter também as dos filmes, peça uma chave gratuita do OMDb em
+https://www.omdbapi.com/apikey.aspx e cole em `.env.local`:
+
+```
+OMDB_KEY=sua-chave
+```
+
+O TMDB é opcional e tem capas em português. Se houver uma chave dele, ele passa na frente. Ela é criada em
+https://www.themoviedb.org/settings/api, e o que se cola é o "API Read Access Token":
 
 ```
 TMDB_TOKEN=seu-token
@@ -35,8 +47,9 @@ IGDB_CLIENT_ID=seu-id
 IGDB_CLIENT_SECRET=seu-segredo
 ```
 
-Depois de mudar o `.env.local`, feche o app (Ctrl+C) e rode `npm start` de novo. Sem as chaves o app
-funciona igual, só que preenchendo à mão.
+Depois de mudar o `.env.local`, feche o app (Ctrl+C) e rode `npm start` de novo. As capas que
+faltavam nos filmes e séries do catálogo são procuradas na próxima visita. Sem a credencial do IGDB, os jogos são
+preenchidos à mão.
 
 ## Dados
 
@@ -54,7 +67,7 @@ voltar atrás. As cópias ficam no mesmo computador: leve uma para outro lugar d
 Quando uma versão nova muda a estrutura do banco, o app guarda uma cópia sozinho antes, em
 `backups/antes-de-atualizar-….db`.
 
-As capas ficam em `data/capas/` e não entram nas cópias: o app baixa de novo quando precisa.
+As capas (`data/capas/`) e o catálogo (`data/catalogo.db`) não entram nas cópias, porque podem ser baixados de novo.
 
 ## Desenvolver
 
@@ -78,5 +91,7 @@ Leia o SQL gerado antes: um campo obrigatório novo precisa de um valor padrão 
 - Tiers, tipos e filtros: `src/lib/dominio.ts`
 - Regras das posições nas tier lists: `src/lib/quadro.ts`
 - Regras de item repetido: `src/lib/repetidos.ts`
-- Busca automática: `src/lib/tmdb.ts` e `src/lib/igdb.ts`
+- Busca automática: `src/lib/catalogo.ts`, `src/lib/igdb.ts` e `src/lib/tmdb.ts`
+- O que entra no catálogo: `scripts/catalogo.ts`
+- De onde vêm as capas: `src/lib/capa-da-obra.ts`
 - Testes: `testes/regras` e `testes/navegador`

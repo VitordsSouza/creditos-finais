@@ -16,6 +16,14 @@ export function pastaDeCapas() {
   return path.join(path.dirname(arquivoDoBanco()), "capas");
 }
 
+/** Filmes e séries do IMDb. Fora das cópias de segurança, porque pode ser baixado de novo. */
+export function arquivoDoCatalogo() {
+  return path.join(path.dirname(arquivoDoBanco()), "catalogo.db");
+}
+
+/** Aumente quando a estrutura do catálogo mudar: o app passa a pedir um novo. */
+export const FORMATO_DO_CATALOGO = 1;
+
 /** Ex.: colecao-2026-12-16-153045-123.db. Ordena sozinho e não tem caractere proibido no Windows. */
 export function nomeDeCopia(motivo: string, d = new Date()) {
   const n = (valor: number, casas = 2) => String(valor).padStart(casas, "0");

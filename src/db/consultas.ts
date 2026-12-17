@@ -1,8 +1,9 @@
 import "server-only";
-import { asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import { connection } from "next/server";
 import { cache } from "react";
 import { passaNoFiltro, type Posicoes, type Tier, type Tipo, type Vinculo } from "@/lib/dominio";
+import { acharCapa } from "@/lib/capa-da-obra";
 import { limparCapasDoDia } from "@/lib/capas";
 import { pastaDeCapas } from "./arquivo";
 import { getDb } from "./index";
@@ -23,6 +24,28 @@ export function lerColecao(db: Pick<ReturnType<typeof getDb>, "select">): ItemDa
   return todos.map((i) => ({ ...i, vinculos: porItem.get(i.id) ?? [] }));
 }
 
+const DIA = 24 * 60 * 60 * 1000;
+const global = globalThis as unknown as { __capasProcuradasEm?: number };
+
+/**
+ * Uma vez por dia, sem ninguém esperar, procura as capas que faltam nos itens vindos do catálogo. É o
+ * que preenche as antigas quando a pessoa põe uma chave depois.
+ */
+async function completarCapasDoDia(colecao: ItemDaColecao[]) {
+  if (Date.now() - (global.__capasProcuradasEm ?? 0) < DIA) return;
+  global.__capasProcuradasEm = Date.now();
+  for (const item of colecao) {
+    const vinculo = !item.capaUrl && item.vinculos.find((v) => v.fonte === "imdb");
+    const capaUrl = vinculo && (await acharCapa(vinculo.codigo));
+    if (!capaUrl) continue;
+    getDb()
+      .update(itens)
+      .set({ capaUrl })
+      .where(and(eq(itens.id, item.id), isNull(itens.capaUrl)))
+      .run();
+  }
+}
+
 /** O topo e a página pedem os mesmos itens: a leitura acontece uma vez só por visita. */
 export const buscarItens = cache(async () => {
   await connection();
@@ -31,6 +54,7 @@ export const buscarItens = cache(async () => {
     pastaDeCapas(),
     colecao.flatMap((i) => i.capaUrl ?? []),
   );
+  void completarCapasDoDia(colecao).catch((erro) => console.error("Capas que faltam:", erro));
   return colecao;
 });
 

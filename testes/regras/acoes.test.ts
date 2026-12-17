@@ -3,6 +3,7 @@ import {
   adicionarExemplos,
   criarLista,
   darNota,
+  guardarCapa,
   desfazerExclusao,
   excluirItem,
   excluirLista,
@@ -12,7 +13,7 @@ import {
 } from "@/app/acoes";
 import { buscarItens, buscarLista, buscarListas } from "@/db/consultas";
 import { getDb } from "@/db";
-import { posicoes, vinculos } from "@/db/schema";
+import { itens, posicoes, vinculos } from "@/db/schema";
 import { EXEMPLOS } from "@/lib/exemplos";
 import { ERRO_DA_NOTA } from "@/lib/nota";
 
@@ -307,6 +308,8 @@ test("editar um jogo não mexe no vínculo da Steam", async () => {
 
 test.each([
   { fonte: "tmdb", codigo: "tv/550" },
+  { fonte: "imdb", codigo: "serie/tt0137523" },
+  { fonte: "imdb", codigo: "tt0137523" },
   { fonte: "igdb", codigo: "550" },
   { fonte: "steam", codigo: "550" },
   { fonte: "tmdb", codigo: "movie/550/../1" },
@@ -373,6 +376,15 @@ test("desfazer não repete um filme que entrou de novo, nem recria uma lista exc
 
 test("excluir o que já não existe não oferece nada para desfazer", async () => {
   expect(await excluirItem(99)).toBeNull();
+});
+
+test("a capa que chega depois só entra onde não há nenhuma", async () => {
+  await novo({ titulo: "Dark", tipo: "serie", fonte: "imdb", codigo: "serie/tt5753856" });
+  await guardarCapa(1, "javascript:alert(1)");
+  expect(getDb().select().from(itens).get()?.capaUrl).toBeNull();
+  await guardarCapa(1, "https://exemplo.com/a.jpg");
+  await guardarCapa(1, "https://exemplo.com/b.jpg");
+  expect(getDb().select().from(itens).get()?.capaUrl).toBe("https://exemplo.com/a.jpg");
 });
 
 test("editar um item já excluído em outra aba avisa em vez de fingir que salvou", async () => {
