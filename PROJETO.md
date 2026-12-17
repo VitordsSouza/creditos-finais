@@ -3,7 +3,7 @@
 Este arquivo conta o que é o projeto, em que pé está, o que vem a seguir e por que cada decisão foi
 tomada. É atualizado no fim de cada etapa. Para instalar e rodar, veja o [README](README.md).
 
-Última atualização: 16/12/2026. Etapas 1 a 4, 4B e 4C concluídas. Etapa atual: **5, Adicionar e editar** (construída; falta o teste com buscas reais, que depende das chaves).
+Última atualização: 16/12/2026. Etapas 1 a 4, 4B e 4C concluídas. Etapa atual: **5, Adicionar e editar** (construída; falta o teste com buscas reais). Desenho da **5B, Catálogo de filmes e séries**, à espera de aprovação.
 
 ## O que é
 
@@ -83,6 +83,7 @@ de exemplo e pode ser refeito à vontade.
 | 4B | Seção de jogos | Jogos em página própria, com os 100% em destaque |
 | 4C | Visual moderno | Tela inicial nova e o app inteiro no visual moderno |
 | 5 | Adicionar e editar | Cadastrar um item em segundos |
+| 5B | Catálogo de filmes e séries | Buscar títulos sem depender de chave |
 | 6 | Coleção | Achar e rever qualquer coisa |
 | 7 | Ficha do item | Tudo sobre um item em um lugar |
 | 8 | Tier lists | Comparar com conforto em qualquer tela |
@@ -297,6 +298,60 @@ Pronta quando: 20 itens reais foram cadastrados sem precisar corrigir nada à m�
 Conferido com buscas simuladas: cada problema encontrado virou teste, e as telas foram vistas nos dois modos e em janela estreita. São
 251 testes de regras e 51 no navegador. Falta a parte do TMDB e do IGDB de verdade, e com ela o critério acima.
 
+### 5B. Catálogo de filmes e séries (desenho à espera de aprovação)
+
+Pedida em 16/12/2026, porque a chave do TMDB demora a sair. A busca de filmes e séries passa a usar um catálogo no próprio computador, montado
+com os arquivos abertos do IMDb. Os jogos continuam no IGDB.
+
+**O que foi medido**, com o começo dos arquivos (até 40 MB de cada um, sem baixar tudo):
+
+- Têm título brasileiro 95,7% das obras com mais de 10 mil votos, 75,6% das com mais de mil e 27,8% das com mais de 25.
+- Em um protótipo com 151 mil obras, 23 de 26 buscas em português e inglês trouxeram a obra esperada em primeiro lugar, em cerca de 5 ms ou menos.
+- As outras três: "podreoso chefao", errado de propósito, não achou nada; "o" e "it" são curtas demais para ter uma resposta certa na amostra.
+
+**O que entra.** Filmes, filmes para TV, especiais, séries e minisséries com pelo menos 25 votos, sem conteúdo adulto. A estimativa é de 460 mil obras em
+70 MB. Curtas, episódios e o que tiver menos votos ficam de fora e podem ser preenchidos à mão.
+
+**Montar e atualizar.**
+
+- Na primeira vez, a janela de adicionar explica e oferece "Baixar catálogo", dizendo o tamanho: 770 MB. O mesmo pode ser feito com `npm run catalogo`.
+- Os arquivos são lidos enquanto chegam, sem ficar guardados. Pela amostra, são poucos minutos nesta conexão.
+- O app continua funcionando durante a montagem, com o andamento à vista. O catálogo novo só entra no lugar do antigo quando está completo.
+- Nada se atualiza sozinho. O rodapé mostra a data do catálogo e o botão "Atualizar".
+- Fica em `data/catalogo.db`, separado da coleção e fora das cópias de segurança, porque pode ser refeito.
+
+**Buscar.**
+
+- Ignora acentos, maiúsculas e pontuação, e aceita a última palavra pela metade.
+- Procura no título brasileiro, no de Portugal, no original e no internacional. Mostra o brasileiro; se não houver, o internacional.
+- Título igual ao digitado vem primeiro, depois os que começam igual. Entre eles, os mais votados.
+- Cada sugestão mostra título, ano e título original, com a capa desenhada pelo app. Pedir oito capas a cada letra gastaria o limite diário do OMDb.
+
+**Capas.** Só a da obra escolhida é procurada, pelo código do IMDb. O foco vai para a nota sem esperar. Se o item for salvo antes, a capa entra depois.
+
+| Ordem | Fonte | Chave | Serve para |
+| --- | --- | --- | --- |
+| 1 | TMDB | Opcional | Filmes e séries, com capa em português |
+| 2 | TVmaze | Não precisa | Séries |
+| 3 | OMDb | Gratuita, por e-mail | Filmes, e séries que o TVmaze não tiver |
+| 4 | Nenhuma | | Capa desenhada pelo app, ou um link em "Trocar capa" |
+
+Sem nenhuma chave, portanto, filmes ficam com a capa desenhada e séries têm capa real. As regras de guardar por até 6 meses valem para todas.
+
+**TMDB.** Com o catálogo montado, ele só fornece capas. Sem o catálogo e com a chave, a busca funciona como hoje.
+
+**Repetidos.** O item guarda o código do IMDb, então a mesma obra não entra duas vezes. Itens antigos, com código do TMDB ou sem código, continuam
+sendo comparados por título e ano.
+
+**Termos.** O IMDb permite o uso pessoal e não comercial, proíbe republicar os dados e pede o crédito por escrito. Por isso, cada pessoa baixa o seu catálogo, ele nunca vai junto
+com o projeto, e o rodapé ganha os créditos do IMDb e do TVmaze.
+
+**Fica de fora.** Corrigir erros de digitação na busca, sinopse, elenco, nota do IMDb e jogos.
+
+**Ainda não conferido.** O tamanho final, a qualidade em obras posteriores a 2006 (a amostra não chega lá) e as capas do OMDb, que dependem da chave.
+
+Pronta quando: 20 filmes e séries de verdade foram cadastrados com título e ano certos, sem chave nenhuma e sem corrigir nada à mão.
+
 ### 6. Coleção
 
 - Combinar filtro e ordem, com a ordem mantida ao voltar. A busca pelo título e o filtro no endereço vieram na etapa 4C.
@@ -380,7 +435,9 @@ Pronta quando: os dois tipos funcionam em todas as telas que já existem.
 
 ## Decisões em aberto
 
-Nenhuma no momento.
+| Pergunta | Etapa | Sugestão |
+| --- | --- | --- |
+| Qual o mínimo de votos para entrar no catálogo? | 5B | 25. Com 100 ele cairia quase à metade, mas sumiriam obras menos conhecidas, inclusive brasileiras |
 
 ## Mapa do código
 
@@ -444,3 +501,5 @@ Nada aqui está prometido. Entra em uma etapa só se for combinado.
   banco não mudou. Testar com títulos sem ilustração mostrou o selo de 100% por cima do título, já corrigido.
 - **16/12/2026.** Etapa 5 construída: nota com vírgula ou ponto, régua com números, capa à vista ao escolher, cadastro em sequência,
   "Desfazer" ao excluir e pergunta antes de descartar. O banco não mudou. O teste com 20 títulos reais espera as chaves do TMDB e do IGDB.
+- **16/12/2026.** Desenho da etapa 5B: catálogo próprio de filmes e séries, com os arquivos abertos do IMDb, para não depender da chave do TMDB. Testado em amostra e
+  à espera de aprovação.
