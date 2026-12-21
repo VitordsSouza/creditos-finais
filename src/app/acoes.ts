@@ -25,6 +25,7 @@ import {
   type Vinculo,
 } from "@/lib/dominio";
 import { EXEMPLOS } from "@/lib/exemplos";
+import { destinoNaColecao, type Escolhido } from "@/lib/jogos-da-steam";
 import { ERRO_DA_NOTA, lerNota } from "@/lib/nota";
 import { detalharNoTmdb, guardarObra } from "@/lib/obra";
 import { acharRepetido } from "@/lib/repetidos";
@@ -131,6 +132,64 @@ export async function salvarItem(
   // Também na recusa: se o item entrou por outra aba, a tela passa a conhecê-lo e mostra o aviso.
   refresh();
   return resultado;
+}
+
+const escolhidoValido = (j: Escolhido) =>
+  /^\d+$/.test(j.codigo) &&
+  typeof j.titulo === "string" &&
+  j.titulo.trim() !== "" &&
+  (j.ano === null || Number.isInteger(j.ano)) &&
+  /^https:\/\//.test(j.capaUrl) &&
+  typeof j.platinado === "boolean";
+
+/** Guarda os jogos escolhidos. No que já está na coleção, só a platina pode mudar, e só para mais. */
+export async function trazerDaSteam(
+  escolhidos: Escolhido[],
+): Promise<{ erro: string } | { novos: number; platinas: number }> {
+  if (!Array.isArray(escolhidos) || !escolhidos.every(escolhidoValido)) {
+    return { erro: "Os jogos escolhidos vieram com problema. Leia a Steam de novo." };
+  }
+  const feito = getDb().transaction((tx) => {
+    // Lida de novo: a coleção pode ter mudado desde que a página mostrou os jogos.
+    const colecao = lerColecao(tx);
+    let novos = 0;
+    let platinas = 0;
+    // De trás para a frente, para o primeiro da página ser o último a entrar e aparecer no alto.
+    for (const { codigo, titulo, ano, capaUrl, platinado } of escolhidos.toReversed()) {
+      const destino = destinoNaColecao({ codigo, titulo, ano, platinado }, colecao);
+      if (destino.acao === "nada") continue;
+      const vinculo = { fonte: "steam" as const, codigo };
+      if (destino.acao === "novo") {
+        const item = tx
+          .insert(itens)
+          .values({ tipo: "jogo", titulo, ano, capaUrl, completou100: platinado })
+          .returning()
+          .get();
+        tx.insert(vinculos)
+          .values({ itemId: item.id, ...vinculo })
+          .run();
+        colecao.push({ ...item, vinculos: [vinculo] });
+        novos++;
+        continue;
+      }
+      const { item } = destino;
+      tx.update(itens)
+        .set({ completou100: true, alteradoEm: new Date() })
+        .where(eq(itens.id, item.id))
+        .run();
+      if (!item.vinculos.some((v) => v.fonte === "steam")) {
+        tx.insert(vinculos)
+          .values({ itemId: item.id, ...vinculo })
+          .run();
+        item.vinculos.push(vinculo);
+      }
+      item.completou100 = true;
+      platinas++;
+    }
+    return { novos, platinas };
+  });
+  refresh();
+  return feito;
 }
 
 /** A capa que chegou depois de o item ser salvo. Não troca uma que a pessoa tenha posto. */

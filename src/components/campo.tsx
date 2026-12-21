@@ -157,6 +157,19 @@ export function Marcacao({
   );
 }
 
+/** A marcação no canto de uma capa. Precisa de aria-label. Quem a usa desenha o foco em volta do cartão. */
+export function MarcacaoNaCapa(props: Omit<ComponentProps<"input">, "type" | "className">) {
+  return (
+    <span className="absolute top-2 left-2 z-1 grid size-11 place-items-center rounded-canto bg-fundo">
+      <input
+        type="checkbox"
+        className="size-5 scroll-mt-topo scroll-mb-barra accent-secundaria"
+        {...props}
+      />
+    </span>
+  );
+}
+
 const ESCALA = Array.from({ length: 11 }, (_, i) => i);
 
 /** A régua de 0 a 10. Sem nota, fica sem marcador. Precisa de aria-label. */

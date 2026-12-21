@@ -8,7 +8,7 @@ import type { ItemDaColecao, ResumoLista } from "@/db/consultas";
 import { enderecoDoItem, formatarNota, NOME_TIPO, resumoDaSecao, type Secao } from "@/lib/dominio";
 import { decadasDe, FAIXAS_DE_NOTA, GRUPOS, guardarOrdem, ORDENS, type Ordem } from "@/lib/filtros";
 import { BarraDaColecao, limparFiltros } from "./barra-da-colecao";
-import { Botao } from "./botao";
+import { Botao, BotaoLink } from "./botao";
 import { Cabecalho } from "./cabecalho";
 import { Capa, CapaEscolhivel } from "./capa";
 import { guardarVolta } from "./ficha-acoes";
@@ -146,12 +146,15 @@ export function Colecao({
           ) : secao === "jogos" && ligados.length === 0 ? (
             <>
               <section aria-labelledby="titulo-platinados" className="mb-8">
-                <h2 id="titulo-platinados" className="mt-3 mb-4 titulo text-subtitulo text-realce">
-                  Platinados
-                  {platinados.length > 0 && (
-                    <span className="font-normal text-suave"> · {platinados.length}</span>
-                  )}
-                </h2>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4">
+                  <h2 id="titulo-platinados" className="titulo text-subtitulo text-realce">
+                    Platinados
+                    {platinados.length > 0 && (
+                      <span className="font-normal text-suave"> · {platinados.length}</span>
+                    )}
+                  </h2>
+                  <BotaoLink href="/jogos/steam">Trazer da Steam</BotaoLink>
+                </div>
                 {platinados.length > 0 ? (
                   <Trilho nome="Platinados">
                     {platinados.map((item) => (
@@ -174,7 +177,8 @@ export function Colecao({
                   </Trilho>
                 ) : (
                   <p className="text-suave">
-                    Nenhum ainda. Marque “Platinei este jogo” ao adicionar ou editar.
+                    Nenhum ainda. Marque “Platinei este jogo” ao adicionar ou editar, ou traga da
+                    Steam.
                   </p>
                 )}
               </section>

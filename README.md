@@ -47,6 +47,17 @@ IGDB_CLIENT_ID=seu-id
 IGDB_CLIENT_SECRET=seu-segredo
 ```
 
+Para trazer os jogos e as platinas da Steam, peça uma chave gratuita em https://steamcommunity.com/dev/apikey (domínio
+`localhost`; a Steam só a dá a contas que já gastaram 5 dólares na loja). No seu perfil, em Privacidade, deixe "Detalhes dos
+jogos" como público. Cole a chave e o link do seu perfil em `.env.local`, e use "Trazer da Steam" na página Jogos:
+
+```
+STEAM_KEY=sua-chave
+STEAM_PERFIL=https://steamcommunity.com/id/seu-nome
+```
+
+O app só lê a sua conta. Nada entra na coleção sem você escolher.
+
 Depois de mudar o `.env.local`, feche o app (Ctrl+C) e rode `npm start` de novo. As capas que
 faltavam nos filmes e séries do catálogo são procuradas na próxima visita. Sem a credencial do IGDB, os jogos são
 preenchidos à mão.

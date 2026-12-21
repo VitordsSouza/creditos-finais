@@ -5,7 +5,7 @@ import { adicionarExemplos } from "@/app/acoes";
 import { TIPOS, TIPOS_DA_SECAO, type Secao } from "@/lib/dominio";
 import { EXEMPLOS } from "@/lib/exemplos";
 import { pedirAdicionar } from "@/lib/pedido-de-adicionar";
-import { Botao } from "./botao";
+import { Botao, BotaoLink } from "./botao";
 import { Capa } from "./capa";
 import { OfertaDoCatalogo } from "./catalogo";
 
@@ -44,6 +44,7 @@ export function PrimeiroUso({ secao }: { secao?: Secao }) {
           <Botao variante="principal" onClick={() => pedirAdicionar()}>
             {adicionar}
           </Botao>
+          {secao === "jogos" && <BotaoLink href="/jogos/steam">Trazer da Steam</BotaoLink>}
           <Botao disabled={ocupado} onClick={() => iniciar(() => adicionarExemplos(secao))}>
             Ver com exemplos
           </Botao>

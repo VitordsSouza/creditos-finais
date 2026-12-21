@@ -1,5 +1,12 @@
 import { defineConfig, devices } from "@playwright/test";
-import { BANCO_DE_TESTE, ENDERECO, PORTA, PORTA_DO_IMDB } from "./testes/navegador/ambiente";
+import {
+  BANCO_DE_TESTE,
+  ENDERECO,
+  PORTA,
+  PORTA_DO_IMDB,
+  PORTA_DA_STEAM,
+} from "./testes/navegador/ambiente";
+import { CHAVE, CONTA } from "./testes/steam";
 
 export default defineConfig({
   testDir: "testes/navegador",
@@ -26,6 +33,9 @@ export default defineConfig({
       OMDB_KEY: "",
       IGDB_CLIENT_ID: "",
       IGDB_CLIENT_SECRET: "",
+      STEAM_ORIGEM: `http://127.0.0.1:${PORTA_DA_STEAM}`,
+      STEAM_KEY: CHAVE,
+      STEAM_PERFIL: CONTA,
     },
   },
 });

@@ -185,7 +185,7 @@ export function Ficha({
 function LinkDaObra({ link }: { link: NonNullable<Obra["link"]> }) {
   return (
     <BotaoLink href={link.url} target="_blank" rel="noreferrer">
-      Ver no {link.nome}
+      Ver {link.nome === "Steam" ? "na" : "no"} {link.nome}
       <span className="sr-only"> (abre em outra aba)</span>
     </BotaoLink>
   );
@@ -218,9 +218,12 @@ function Sobre({
     );
   }
   const jogo = item.tipo === "jogo";
-  const falta = jogo
-    ? !temIgdb() && "Gêneros e plataformas aparecem com a credencial do IGDB."
-    : !temTmdb() && "A sinopse em português aparece com a chave do TMDB.";
+  const soDaSteam = item.vinculos.every((v) => v.fonte === "steam");
+  const falta = soDaSteam
+    ? "Este jogo veio da Steam. Gêneros e plataformas vêm do IGDB: com a credencial, escolha o título na busca, em Editar."
+    : jogo
+      ? !temIgdb() && "Gêneros e plataformas aparecem com a credencial do IGDB."
+      : !temTmdb() && "A sinopse em português aparece com a chave do TMDB.";
   const dados = [
     ["Duração", duracao(item, obra.duracao)],
     ["Gêneros", obra.generos.join(", ")],

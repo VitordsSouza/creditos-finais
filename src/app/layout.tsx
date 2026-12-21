@@ -62,8 +62,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               . Jogos:{" "}
               <a href="https://www.igdb.com" className="underline underline-offset-4">
                 IGDB
+              </a>{" "}
+              e{" "}
+              <a href="https://store.steampowered.com" className="underline underline-offset-4">
+                Steam
               </a>
-              .
+              . Este app não é da Valve nem tem o apoio dela.
             </p>
           </div>
         </footer>

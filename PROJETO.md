@@ -3,11 +3,11 @@
 Este arquivo conta o que é o projeto, em que pé está, o que vem a seguir e por que cada decisão foi
 tomada. É atualizado no fim de cada etapa. Para instalar e rodar, veja o [README](README.md).
 
-Última atualização: 19/12/2026. Etapas 1 a 4, 4B e 4C concluídas. Etapa atual: **5, Adicionar e editar** (construída; falta o teste com buscas de jogos, que depende do IGDB). A **5B, Catálogo de filmes e séries**, está construída e espera o uso de verdade. A **6, Coleção**, também está construída e espera a sua aprovação. A **7, Ficha do item**, e a **8, Tier lists**, também estão construídas e esperam a sua aprovação. A **5C, Busca pelo TMDB**, está construída e espera a chave do TMDB para o teste de verdade. A **8B, Notas e platinados nos jogos**, está construída e espera o uso de verdade. A **8C, Categorias da tier list**, está construída e espera o uso de verdade.
+Última atualização: 21/12/2026. Etapas 1 a 4, 4B, 4C e 5B concluídas. Etapa atual: **5, Adicionar e editar** (construída; falta o teste com buscas de jogos, que depende do IGDB). A **9, Steam e jogos platinados**, está construída e espera a chave da Steam para o teste com a conta de verdade. A **6, Coleção**, também está construída e espera a sua aprovação. A **7, Ficha do item**, e a **8, Tier lists**, também estão construídas e esperam a sua aprovação. A **5C, Busca pelo TMDB**, está construída e espera a chave do TMDB para o teste de verdade. A **8B, Notas e platinados nos jogos**, está construída e espera o uso de verdade. A **8C, Categorias da tier list**, está construída e espera o uso de verdade.
 
 **Próximos passos:**
 
-1. Cadastrar 20 filmes e séries já terminados. Se algum vier com título ou ano errado, corrigir a busca. Isso fecha a 5B.
+1. Criar a chave da Steam, pôr no `.env.local` e trazer os jogos da conta, para fechar a [etapa 9, Steam e jogos platinados](#9-steam-e-jogos-platinados-construída-à-espera-da-chave).
 2. Pôr no `.env.local` a credencial do IGDB, para testar a busca de jogos e fechar a 5. A chave do OMDb, opcional, traz as capas dos filmes.
 3. Usar e aprovar a [etapa 6, Coleção](#6-coleção-construída-à-espera-do-uso-de-verdade).
 4. Baixar o catálogo de novo, pelo rodapé (770 MB): o formato mudou, e até lá a busca de filmes e séries fica desligada. Depois, usar e aprovar a
@@ -45,12 +45,12 @@ pela sua etapa do plano.
 | --- | --- | --- |
 | Tela inicial e busca na coleção | Funcionam | Testar com muitos itens e com capas reais |
 | Páginas Filmes e séries e Jogos | Funcionam, com filtros por tipo, nota e lançamento. Testadas com 650 itens inventados | Uso de verdade e capas reais |
-| Adicionar e editar | Funciona pelo teclado, em sequência, e a exclusão pode ser desfeita | Cadastrar 20 itens reais |
+| Adicionar e editar | Funciona pelo teclado, em sequência, e a exclusão pode ser desfeita. Usado com 21 filmes e séries reais | O teste com jogos |
 | Busca de filmes e séries | Funciona sem chave, com o catálogo do IMDb. Testada com 52 títulos reais | Capas de filmes, que pedem a chave do OMDb ou do TMDB |
 | Busca de jogos (IGDB) | Pronta, só testada com respostas simuladas | Credencial e teste real |
 | Ficha do item | Página própria, com duração e gêneros do catálogo. Sinopse e dados de jogos só com as chaves | Uso de verdade, e testar com as chaves do TMDB e do IGDB |
 | Tier lists | Funcionam com mouse, botões e teclado, com busca na fila, edição da lista e imagem para baixar | Montar uma lista longa de verdade, arrastar no celular |
-| Jogos platinados | Marcação manual, em uma fileira no alto da página Jogos | Steam |
+| Jogos platinados | Marcação manual ou trazida da Steam, em uma fileira no alto da página Jogos | Testar com uma conta real da Steam |
 | Livros e HQs | Não começou | Tudo |
 
 Pontos fracos conhecidos da base:
@@ -114,7 +114,7 @@ de exemplo e pode ser refeito à vontade.
 | 8 | Tier lists | Comparar com conforto em qualquer tela |
 | 8B | Notas e platinados nos jogos | Dar nota sem ter terminado, e os platinados à vista |
 | 8C | Categorias da tier list | Cada lista com os nomes e a quantidade que a pessoa quiser |
-| 9 | Steam e jogos 100% | Jogos completados entram sozinhos |
+| 9 | Steam e jogos platinados | Trazer da conta os jogos e as platinas |
 | 10 | Acabamento e entrega | **Primeira versão**, pronta para outras pessoas |
 | 11 | Livros e HQs | Os dois tipos que faltam |
 
@@ -325,7 +325,7 @@ Pronta quando: 20 itens reais foram cadastrados sem precisar corrigir nada à m�
 Conferido com buscas simuladas: cada problema encontrado virou teste, e as telas foram vistas nos dois modos e em janela estreita. São
 251 testes de regras e 51 no navegador. Falta a parte do TMDB e do IGDB de verdade, e com ela o critério acima.
 
-### 5B. Catálogo de filmes e séries (construída, à espera do uso de verdade)
+### 5B. Catálogo de filmes e séries (concluída em 21/12/2026)
 
 Pedida em 16/12/2026, porque a chave do TMDB demora a sair. A busca de filmes e séries passa a usar um catálogo no próprio computador, montado
 com os arquivos abertos do IMDb. Os jogos continuam no IGDB.
@@ -642,13 +642,54 @@ Pronta quando: dá para trocar o S por "O melhor", ficar com 5 categorias e volt
 - No celular, com mais de seis nomes compridos, os botões de mover rolam dentro do painel, para não cobrir o quadro.
 - O app atualizado enquanto está aberto atualiza também o banco, com uma cópia antes. Sem isso, as páginas davam erro até alguém reiniciar.
 
-### 9. Steam e jogos 100%
+### 9. Steam e jogos platinados (construída, à espera da chave)
 
-- Trazer os jogos da conta e descobrir quais têm todas as conquistas.
-- Sempre mostrar o que vai entrar antes de salvar.
-- O que foi marcado à mão nunca é sobrescrito.
+Traz da conta da Steam os jogos já jogados e mostra quais têm todas as conquistas. Nada entra na coleção sem a pessoa escolher.
+
+**Onde fica.** Na página Jogos, ao lado do título Platinados, um botão "Trazer da Steam". Ele abre uma página própria, com dois grupos de capas:
+
+- **Com todas as conquistas**: já vêm marcados e entram como platinados.
+- **Outros que você jogou**: vêm desmarcados, do mais jogado para o menos jogado, com uma busca. São para dar nota.
+
+Cada capa mostra o ano, as horas e as conquistas. Embaixo, sempre à vista, ficam quantos foram escolhidos e o botão "Trazer".
+
+**O que já está na coleção.**
+
+- O mesmo jogo não entra duas vezes: vale o código da Steam e, para os cadastrados à mão, o título e o ano.
+- Se o jogo já está na coleção sem a platina e tem todas as conquistas, ele aparece marcado com o texto "Já está na coleção. Ganha a platina."
+- Nota, comentário, data, capa e título nunca mudam. A platina marcada à mão nunca é tirada.
+- Os outros que já estão na coleção não aparecem. O alto da página diz quantos são.
+
+**Sem nota.** Os jogos entram sem nota. O filtro "Sem nota", na página Jogos, junta os que faltam avaliar.
+
+**Chave.** Duas linhas no `.env.local`: `STEAM_KEY` e `STEAM_PERFIL`, com o link do perfil. Sem elas, a página explica como conseguir. A Steam só dá a chave a
+contas que já gastaram 5 dólares na loja, e a privacidade "Detalhes dos jogos" precisa estar pública.
+
+**Quando algo falha.** Avisos próprios para chave recusada, perfil fechado, Steam fora do ar e conta sem jogos. Se só alguns jogos falharem, os outros aparecem, com o aviso
+de quantos ficaram sem resposta.
+
+**De onde vêm os dados.** Jogos, horas e conquistas vêm da Steam Web API. Ano e capa vêm da loja da Steam, sem chave. Se a loja não responder, o jogo entra sem ano.
+
+**Termos.** A chave é pessoal e não pode ser compartilhada. A página diz o que fica guardado: título, ano, capa e o código do jogo. O rodapé diz que o app não é ligado à Valve.
+O limite é de 100 mil pedidos por dia, e cada leitura usa um por jogo jogado.
+
+**Fica de fora.** Atualizar sozinho sem abrir a página, guardar as horas jogadas, a data da platina, jogos nunca abertos, lista de desejos, outras lojas e consoles.
+
+O banco da coleção não muda.
 
 Pronta quando: a conta real foi importada, conferida, e repetir a importação não cria repetidos.
+
+**O que a construção definiu:**
+
+- O ano da loja é o da chegada à Steam: God of War, de 2018, lá é de 2022. Por isso, mesmo nome com outro ano não decide nada sozinho: o jogo aparece desmarcado, com
+  um aviso do que há na coleção, e a pessoa escolhe.
+- Programas que vêm junto com os jogos, como o Wallpaper Engine, ficam de fora.
+- Um jogo sem resposta é perguntado de novo uma vez. Se falhar outra vez, aparece entre os outros, e o alto da página avisa e oferece ler de novo.
+- Sair da página para a leitura.
+- No fim, a página diz quantos entraram e leva aos que estão sem nota.
+- A ficha de um jogo que veio só da Steam leva para a loja e diz como ter gêneros e plataformas.
+
+Conferido com uma Steam de mentira, em tela larga e em 390 px, nos dois modos, com capas e anos da loja de verdade. Não conferido: uma conta real, e quanto tempo leva com centenas de jogos.
 
 ### 10. Acabamento e entrega
 
@@ -706,6 +747,7 @@ Pronta quando: os dois tipos funcionam em todas as telas que já existem.
 | 18/12/2026 | Platinar e completar 100% são a mesma marcação, com o nome de platina | Um nome só na tela, sem mudar o banco. O que já estava marcado continua valendo |
 | 18/12/2026 | Em jogos, a nota não supõe que o jogo foi terminado | O principal é dar nota. A data em que terminou é opcional |
 | 19/12/2026 | Cada tier list tem as suas categorias, de 2 a 10, com nome livre | Cada comparação pede palavras próprias. Dez é o que cabe no teclado e em cores que se distinguem |
+| 21/12/2026 | Da Steam, só entra o que a pessoa escolher, e no que já existe só a platina muda | A coleção é de quem avalia. A conta da Steam tem muito jogo que não interessa guardar |
 | 16/12/2026 | Nome: Créditos Finais | O que aparece quando um filme, série ou jogo termina |
 
 ## Decisões em aberto
@@ -721,7 +763,7 @@ Next.js 16, React 19, TypeScript, Tailwind 4, SQLite com Drizzle e dnd-kit para 
 | `src/app/` | Páginas, estilos globais, ações que gravam no banco (`acoes.ts`) e as rotas de busca e de capas (`api/`) |
 | `src/components/` | Telas (topo, início, coleção, ficha, formulário, quadro) e as peças do sistema visual (`botao`, `campo`, `aviso`, `janela`, `capa`, `selo`) |
 | `src/app/globals.css` | As cores e medidas do sistema visual |
-| `src/lib/` | Regras (`dominio.ts`, `nota.ts`, `quadro.ts`, `repetidos.ts`), filtros e ordem da coleção (`filtros.ts`), buscas (`catalogo.ts`, `igdb.ts`, `tmdb.ts`), o que se sabe da obra fora da coleção (`obra.ts`, guardado por `detalhes.ts`), a imagem da tier list (`imagem-da-lista.ts`) e capas (`capa-da-obra.ts`, `capas.ts`) |
+| `src/lib/` | Regras (`dominio.ts`, `nota.ts`, `quadro.ts`, `repetidos.ts`), filtros e ordem da coleção (`filtros.ts`), buscas (`catalogo.ts`, `igdb.ts`, `tmdb.ts`), a leitura da Steam (`steam.ts`) e o que ela muda na coleção (`jogos-da-steam.ts`), o que se sabe da obra fora da coleção (`obra.ts`, guardado por `detalhes.ts`), a imagem da tier list (`imagem-da-lista.ts`) e capas (`capa-da-obra.ts`, `capas.ts`) |
 | `public/exemplos/` | Ilustrações dos itens de exemplo. O nome do arquivo sai do título (`ilustracoes.ts`) |
 | `src/db/` | Estrutura do banco (`schema.ts`) e leituras (`consultas.ts`) |
 | `drizzle/` | Migrações, aplicadas sozinhas quando o app abre |
@@ -838,3 +880,8 @@ Nada aqui está prometido. Entra em uma etapa só se for combinado.
   uma cópia da coleção foi atualizada sem perder nada. Conferida em tela larga e em 390 px, com 7 e com 10 categorias.
 - **19/12/2026.** Com o app aberto durante a etapa 8C, as páginas deram erro e a coleção pareceu ter sumido. Nada se perdeu. Agora o app percebe que foi
   atualizado e atualiza o banco sozinho, sem reiniciar.
+- **21/12/2026.** Etapa 5B concluída: 21 filmes e séries reais cadastrados, todos com o título e o ano do catálogo e com capa.
+- **21/12/2026.** Desenho da etapa 9: página para trazer da Steam os platinados, já marcados, e os outros jogos, à escolha. Visto em um protótipo com 12 jogos, em tela
+  larga e em 390 px, e à espera de aprovação. As capas e o ano foram conferidos na loja; os jogos e as conquistas pedem a chave.
+- **21/12/2026.** Etapa 9 construída: página para trazer da Steam os platinados e os outros jogos, à escolha. O banco não mudou. Os testes usam uma Steam de
+  mentira. Falta a conta de verdade, que pede a chave.

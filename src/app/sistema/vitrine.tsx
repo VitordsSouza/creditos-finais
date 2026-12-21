@@ -3,7 +3,15 @@
 import { useState } from "react";
 import { Aviso } from "@/components/aviso";
 import { Botao, BotaoLink, BotaoNota, Filtro, Seta } from "@/components/botao";
-import { AreaDeTexto, Entrada, Marcacao, Opcao, Regua, Selecao } from "@/components/campo";
+import {
+  AreaDeTexto,
+  Entrada,
+  Marcacao,
+  MarcacaoNaCapa,
+  Opcao,
+  Regua,
+  Selecao,
+} from "@/components/campo";
 import { Capa, CapaEscolhivel } from "@/components/capa";
 import { Janela } from "@/components/janela";
 import { MiniaturaDaLista } from "@/components/miniatura-da-lista";
@@ -225,6 +233,9 @@ export function Vitrine() {
           <Marcacao rotulo="Desmarcada" />
           <Marcacao rotulo="Marcada" defaultChecked />
           <Marcacao rotulo="Desligada" disabled />
+          <span className="relative block size-11">
+            <MarcacaoNaCapa aria-label="No canto de uma capa" defaultChecked />
+          </span>
         </div>
       </Parte>
 

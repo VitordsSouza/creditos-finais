@@ -34,7 +34,10 @@ test("os platinados têm uma fileira no alto e continuam em Todos os jogos", asy
 
   await page.getByLabel("Ordenar por").selectOption("Maior nota");
   expect(await nomes(page)).toEqual(["Elden Ring", "Celeste", "Hades", "Stardew Valley"]);
-  const fileira = page.getByRole("region", { name: "Platinados" }).getByRole("link");
+  const fileira = page
+    .getByRole("region", { name: "Platinados" })
+    .getByRole("listitem")
+    .getByRole("link");
   await expect(fileira).toHaveCount(2);
   await expect(fileira.first()).toHaveAccessibleName("Celeste, nota 9,2, platinado");
 

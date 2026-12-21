@@ -40,6 +40,11 @@ export function obraNoCatalogo(vinculos: Vinculo[]): Obra {
   const tmdb = vinculos.find((v) => v.fonte === "tmdb");
   if (tmdb)
     return { ...NADA, link: { nome: "TMDB", url: `https://www.themoviedb.org/${tmdb.codigo}` } };
+  const steam = vinculos.find((v) => v.fonte === "steam");
+  if (steam) {
+    const url = `https://store.steampowered.com/app/${steam.codigo}/`;
+    return { ...NADA, link: { nome: "Steam", url } };
+  }
   return NADA;
 }
 
