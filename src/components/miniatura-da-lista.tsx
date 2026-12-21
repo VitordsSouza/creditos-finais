@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ResumoLista } from "@/db/consultas";
-import { COR_TIER, TIERS, type Tipo } from "@/lib/dominio";
+import { COR_DA_CATEGORIA, type Tipo } from "@/lib/dominio";
 
 // As mesmas cores das capas sem imagem.
 const COR_TIPO: Record<Tipo, string> = {
@@ -17,7 +17,7 @@ export function MiniaturaDaLista({
   lista: ResumoLista;
   "data-estado"?: string;
 }) {
-  const feitos = TIERS.reduce((soma, t) => soma + lista.porTier[t].length, 0);
+  const feitos = Object.values(lista.porTier).flat().length;
 
   return (
     <Link
@@ -26,14 +26,14 @@ export function MiniaturaDaLista({
       className="group flex items-center gap-4 py-4"
     >
       <span aria-hidden className="grid w-28 shrink-0 gap-px overflow-hidden rounded-canto">
-        {TIERS.map((t) => (
-          <span key={t} className="flex h-3.5 bg-elevada">
-            <span className="w-4 shrink-0" style={{ background: COR_TIER[t] }} />
+        {lista.categorias.map(({ codigo }, i) => (
+          <span key={codigo} className="flex h-3.5 bg-elevada">
+            <span className="w-4 shrink-0" style={{ background: COR_DA_CATEGORIA[i] }} />
             <span className="flex items-center gap-px overflow-hidden px-px">
-              {lista.porTier[t].map((i) => (
+              {lista.porTier[codigo].map((item) => (
                 <span
-                  key={i.id}
-                  className={`h-2.5 w-2 shrink-0 ring-1 ring-texto/40 ring-inset ${COR_TIPO[i.tipo]}`}
+                  key={item.id}
+                  className={`h-2.5 w-2 shrink-0 ring-1 ring-texto/40 ring-inset ${COR_TIPO[item.tipo]}`}
                 />
               ))}
             </span>

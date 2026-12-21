@@ -64,27 +64,17 @@ async function consultar(credenciais: Credenciais, consulta: string) {
   });
 }
 
-export async function buscarNoIgdb(texto: string): Promise<Achado[]> {
+function credenciais(): Credenciais | null {
   const id = process.env.IGDB_CLIENT_ID?.trim();
   const segredo = process.env.IGDB_CLIENT_SECRET?.trim();
-  if (!id || !segredo) {
-    throw new ErroDeBusca(
-      "A busca está desligada: falta a credencial do IGDB no arquivo .env.local. Dá para preencher à mão.",
-    );
-  }
-  const credenciais = { id, segredo };
+  return id && segredo ? { id, segredo } : null;
+}
 
-  const consulta = [
-    // Aspas e barras encerrariam o texto da busca antes da hora.
-    `search "${texto.replace(/["\\]/g, " ")}"`,
-    "fields name, first_release_date, cover.image_id",
-    // version_parent vazio tira as edições especiais, que repetem o mesmo jogo.
-    `where version_parent = null & game_type = (${Object.values(TIPOS_DE_JOGO).join(",")})`,
-    "limit 8",
-  ]
-    .map((linha) => `${linha};`)
-    .join(" ");
+export const temIgdb = () => credenciais() !== null;
 
+/** Cada linha vira um comando da consulta. */
+async function pedirAoIgdb(credenciais: Credenciais, linhas: string[]) {
+  const consulta = linhas.map((linha) => `${linha};`).join(" ");
   let resposta = await consultar(credenciais, consulta);
   if (resposta.status === 401) {
     // O token pode ter sido cancelado antes do prazo: pede outro e tenta mais uma vez.
@@ -93,7 +83,25 @@ export async function buscarNoIgdb(texto: string): Promise<Achado[]> {
   }
   if (resposta.status === 401) throw new ErroDeBusca(`O IGDB recusou a credencial. ${RECUSADA}`);
   if (!resposta.ok) throw comProblemas("IGDB");
+  return resposta;
+}
 
+export async function buscarNoIgdb(texto: string): Promise<Achado[]> {
+  const chave = credenciais();
+  if (!chave) {
+    throw new ErroDeBusca(
+      "A busca está desligada: falta a credencial do IGDB no arquivo .env.local. Dá para preencher à mão.",
+    );
+  }
+
+  const resposta = await pedirAoIgdb(chave, [
+    // Aspas e barras encerrariam o texto da busca antes da hora.
+    `search "${texto.replace(/["\\]/g, " ")}"`,
+    "fields name, first_release_date, cover.image_id",
+    // version_parent vazio tira as edições especiais, que repetem o mesmo jogo.
+    `where version_parent = null & game_type = (${Object.values(TIPOS_DE_JOGO).join(",")})`,
+    "limit 8",
+  ]);
   const jogos = (await resposta.json()) as Jogo[];
   return jogos.map((j) => {
     const capa = (tamanho: string) =>
@@ -109,4 +117,49 @@ export async function buscarNoIgdb(texto: string): Promise<Achado[]> {
       miniatura: capa("t_cover_small_2x"),
     };
   });
+}
+
+const GENEROS: Record<string, string> = {
+  "Point-and-click": "Apontar e clicar",
+  Fighting: "Luta",
+  Shooter: "Tiro",
+  Music: "Música",
+  Platform: "Plataforma",
+  Puzzle: "Quebra-cabeça",
+  Racing: "Corrida",
+  "Real Time Strategy (RTS)": "Estratégia em tempo real",
+  "Role-playing (RPG)": "RPG",
+  Simulator: "Simulação",
+  Sport: "Esporte",
+  Strategy: "Estratégia",
+  "Turn-based strategy (TBS)": "Estratégia por turnos",
+  Tactical: "Tática",
+  "Hack and slash/Beat 'em up": "Pancadaria",
+  "Quiz/Trivia": "Perguntas e respostas",
+  Pinball: "Pinball",
+  Adventure: "Aventura",
+  Indie: "Independente",
+  Arcade: "Arcade",
+  "Visual Novel": "Romance visual",
+  "Card & Board Game": "Cartas e tabuleiro",
+  MOBA: "MOBA",
+};
+
+/** Gêneros, plataformas e o endereço do jogo no IGDB. Nulo sem a credencial ou sem o jogo. */
+export async function detalhesNoIgdb(id: string) {
+  const chave = credenciais();
+  if (!chave || !/^\d+$/.test(id)) return null;
+  const resposta = await pedirAoIgdb(chave, [
+    "fields url, genres.name, platforms.name",
+    `where id = ${id}`,
+  ]);
+  type Nome = { name: string };
+  const [jogo] = (await resposta.json()) as { url?: string; genres?: Nome[]; platforms?: Nome[] }[];
+  if (!jogo) return null;
+  return {
+    link: jogo.url ?? null,
+    // Um gênero novo do IGDB aparece como veio até ganhar tradução.
+    generos: jogo.genres?.map(({ name }) => GENEROS[name] ?? name) ?? [],
+    plataformas: jogo.platforms?.map(({ name }) => name) ?? [],
+  };
 }

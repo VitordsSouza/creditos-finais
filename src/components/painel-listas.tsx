@@ -12,7 +12,7 @@ export function PainelListas({ secao, listas }: { secao: Secao; listas: ResumoLi
       </h2>
       {listas.length === 0 ? (
         <p className="mt-2 text-suave">
-          Compare itens entre si, do S ao F. A posição aqui não muda as notas.
+          Compare itens entre si, do melhor ao pior. A posição aqui não muda as notas.
         </p>
       ) : (
         <ul className="mt-2 divide-y divide-linha">

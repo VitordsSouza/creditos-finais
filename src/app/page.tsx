@@ -43,7 +43,7 @@ async function Conteudo() {
           Suas tier lists
         </h2>
         <p className="mt-1 mb-4 text-suave">
-          Compare itens entre si, do S ao F. A posição aqui não muda as notas.
+          Compare itens entre si, do melhor ao pior. A posição aqui não muda as notas.
         </p>
         <Trilho nome="Suas tier lists">
           {listas.map((lista) => (

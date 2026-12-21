@@ -24,8 +24,16 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { useRef, useState, useTransition } from "react";
 import { excluirLista, salvarPosicoes } from "@/app/acoes";
+import { ORDENS } from "@/lib/filtros";
+import { simplificar } from "@/lib/repetidos";
 import type { Item, Lista } from "@/db/schema";
-import { NOME_FILTRO, TIERS, type Posicoes } from "@/lib/dominio";
+import {
+  categoriaDaTecla,
+  COR_DA_CATEGORIA,
+  NOME_FILTRO,
+  nomeCurto,
+  type Posicoes,
+} from "@/lib/dominio";
 import {
   areaDe,
   deslocar,
@@ -39,9 +47,14 @@ import {
 import { Aviso } from "./aviso";
 import { Botao, BotaoLink } from "./botao";
 import { Capa, CapaEscolhivel } from "./capa";
+import { Entrada, Selecao } from "./campo";
+import { EditarLista } from "./nova-lista";
+import { baixarImagem } from "@/lib/imagem-da-lista";
 import { BotaoTier, SeloTier } from "./selo";
 
 // O mesmo tempo dos outros movimentos do app, em milissegundos.
+const ORDENS_DA_FILA = ["recentes", "nota", "titulo"] as const;
+const NOME_DA_ORDEM = { recentes: "Recentes", nota: "Maior nota", titulo: "Título" };
 const MOVIMENTO = 150;
 
 // Com o mouse vale a faixa sob o cursor; dentro dela, a capa mais próxima. No teclado, o centro.
@@ -71,9 +84,25 @@ export function Quadro({
   const antes = useRef(estado);
   const [erro, setErro] = useState(false);
   const [confirmando, setConfirmando] = useState(false);
+  const [busca, setBusca] = useState("");
+  const [imagem, setImagem] = useState<"gerando" | "falhou" | null>(null);
+  const [ordem, setOrdem] = useState<(typeof ORDENS_DA_FILA)[number]>("recentes");
   const [ocupado, iniciar] = useTransition();
 
+  const { categorias } = lista;
+  const curtos = categorias.every((c) => nomeCurto(c.nome));
   const porId = new Map(itens.map((i) => [i.id, i]));
+  // A fila na tela: procurada e ordenada. É ela que decide quem recebe a vez depois de classificar.
+  const procurado = busca.trim() && simplificar(busca);
+  const vista: Estado = {
+    ...estado,
+    fila: estado.fila
+      .map((id) => porId.get(id)!)
+      .filter((i) => !procurado || simplificar(i.titulo).includes(procurado))
+      .sort(ORDENS[ordem].comparar)
+      .map((i) => i.id),
+  };
+  const classificados = itens.length - estado.fila.length;
   const sensores = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 180, tolerance: 8 } }),
@@ -84,8 +113,10 @@ export function Quadro({
     setEstado(novo);
     iniciar(async () => {
       try {
-        const { S, A, B, C, D, E, F } = novo;
-        await salvarPosicoes(lista.id, { S, A, B, C, D, E, F });
+        await salvarPosicoes(
+          lista.id,
+          Object.fromEntries(categorias.map(({ codigo }) => [codigo, novo[codigo]])),
+        );
         setErro(false);
       } catch {
         setErro(true);
@@ -116,10 +147,25 @@ export function Quadro({
   function enviar(id: number, destino: Area) {
     const origem = areaDe(estado, id);
     if (!origem || origem === destino) return;
-    const vizinho = vizinhoDe(estado, id);
+    const vizinho = vizinhoDe(vista, id);
     salvar(mover(estado, id, destino));
     // Vindo da fila, já deixa a próxima capa pronta para classificar.
     if (origem === "fila") setMarcado(vizinho ?? null);
+  }
+
+  async function gerarImagem() {
+    setImagem("gerando");
+    try {
+      const faixas = categorias.map(({ codigo, nome }, i) => ({
+        nome,
+        cor: COR_DA_CATEGORIA[i],
+        itens: estado[codigo].map((id) => porId.get(id)!),
+      }));
+      await baixarImagem(lista.nome, faixas);
+      setImagem(null);
+    } catch {
+      setImagem("falhou");
+    }
   }
 
   function aoDeslocar(id: number, passo: -1 | 1) {
@@ -127,14 +173,13 @@ export function Quadro({
     if (novo !== estado) salvar(novo);
   }
 
-  /** Com uma capa em foco, S A B C D E F classifica e Backspace devolve para a fila. */
+  /** Com uma capa em foco, a letra ou o número classifica e Backspace devolve para a fila. */
   function aoTeclar(e: React.KeyboardEvent, id: number) {
     if (arrastando !== null || e.ctrlKey || e.metaKey || e.altKey) return;
-    const letra = e.key.toUpperCase();
-    const destino = letra === "BACKSPACE" ? "fila" : ehArea(letra) ? letra : null;
+    const destino = e.key === "Backspace" ? "fila" : categoriaDaTecla(categorias, e.key)?.codigo;
     if (!destino || areaDe(estado, id) === destino) return;
     e.preventDefault();
-    const vizinho = vizinhoDe(estado, id);
+    const vizinho = vizinhoDe(vista, id);
     salvar(mover(estado, id, destino));
     // Segue para a próxima capa, para classificar várias em sequência.
     if (vizinho) document.querySelector<HTMLElement>(`[data-item="${vizinho}"]`)?.focus();
@@ -143,7 +188,7 @@ export function Quadro({
   const area = (a: Area) => (
     <AreaDeCapas
       id={a}
-      itens={estado[a].map((id) => porId.get(id)!)}
+      itens={vista[a].map((id) => porId.get(id)!)}
       marcado={marcado}
       aoMarcar={setMarcado}
       aoTeclar={aoTeclar}
@@ -160,21 +205,34 @@ export function Quadro({
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <h1 className="titulo text-titulo break-words text-realce">{lista.nome}</h1>
-          <p className="mt-1 text-suave">{NOME_FILTRO[lista.filtro]}</p>
+          <p className="mt-1 text-suave">
+            {NOME_FILTRO[lista.filtro]}
+            {itens.length > 0 && ` · ${classificados} de ${itens.length} classificados`}
+          </p>
         </div>
-        <Botao
-          disabled={ocupado}
-          onClick={() =>
-            confirmando ? iniciar(() => excluirLista(lista.id)) : setConfirmando(true)
-          }
-        >
-          {confirmando ? "Confirmar exclusão" : "Excluir lista"}
-        </Botao>
+        <div className="flex flex-wrap gap-2">
+          <EditarLista lista={lista} posicoes={estado} />
+          <Botao disabled={classificados === 0 || imagem === "gerando"} onClick={gerarImagem}>
+            {imagem === "gerando" ? "Gerando imagem…" : "Baixar imagem"}
+          </Botao>
+          <Botao
+            disabled={ocupado}
+            onClick={() =>
+              confirmando ? iniciar(() => excluirLista(lista.id)) : setConfirmando(true)
+            }
+          >
+            {confirmando ? "Confirmar exclusão" : "Excluir lista"}
+          </Botao>
+        </div>
       </div>
 
+      {imagem === "falhou" && (
+        <Aviso className="mb-4 font-semibold">A imagem não foi gerada. Tente de novo.</Aviso>
+      )}
       {erro && (
         <Aviso className="mb-4 font-semibold">
           A última mudança não foi salva. Confira se o servidor está rodando e mova o item de novo.
+          Se continuar, recarregue a página.
         </Aviso>
       )}
 
@@ -193,14 +251,15 @@ export function Quadro({
           setEstado(antes.current);
         }}
       >
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        {/* Uma coluna que não cresce com a fila: sem isso, no celular a página inteira rolava para o lado. */}
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="grid gap-1">
-            {TIERS.map((t) => (
-              <section key={t} aria-label={`Tier ${t}`} className="flex gap-1">
-                <h2 className="w-14 shrink-0 sm:w-20">
-                  <SeloTier tier={t} tamanho="faixa" />
+            {categorias.map(({ codigo, nome }, i) => (
+              <section key={codigo} aria-label={`Categoria ${nome}`} className="flex gap-1">
+                <h2 className={`shrink-0 ${curtos ? "w-14 sm:w-20" : "w-20 sm:w-28"}`}>
+                  <SeloTier nome={nome} cor={COR_DA_CATEGORIA[i]} tamanho="faixa" />
                 </h2>
-                {area(t)}
+                {area(codigo)}
               </section>
             ))}
           </div>
@@ -213,11 +272,42 @@ export function Quadro({
             <div className="p-3 sm:p-4">
               <h2 id="titulo-fila" className="font-semibold">
                 Não classificados
+                {estado.fila.length > 0 && (
+                  <span className="font-normal text-suave"> · faltam {estado.fila.length}</span>
+                )}
               </h2>
               {itens.length === 0 && (
                 <p className="mt-1 text-suave">Nenhum item da coleção entra nesta lista ainda.</p>
               )}
-              <div className="mt-2 flex lg:max-h-[calc(100dvh-24rem)] lg:overflow-y-auto">
+              {estado.fila.length > 1 && (
+                <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+                  <Entrada
+                    type="search"
+                    aria-label="Procurar na fila"
+                    placeholder="Procurar na fila"
+                    autoComplete="off"
+                    value={busca}
+                    onChange={(e) => setBusca(e.target.value)}
+                  />
+                  <Selecao
+                    aria-label="Ordem da fila"
+                    value={ordem}
+                    onChange={(e) => setOrdem(e.target.value as typeof ordem)}
+                  >
+                    {ORDENS_DA_FILA.map((o) => (
+                      <option key={o} value={o}>
+                        {NOME_DA_ORDEM[o]}
+                      </option>
+                    ))}
+                  </Selecao>
+                </div>
+              )}
+              {procurado && vista.fila.length === 0 && (
+                <p role="status" className="mt-2 text-suave">
+                  Nada na fila com esse nome.
+                </p>
+              )}
+              <div className="mt-2 flex lg:max-h-[calc(100dvh-28rem)] lg:overflow-y-auto">
                 {area("fila")}
               </div>
 
@@ -226,13 +316,23 @@ export function Quadro({
                   <p className="truncate">
                     Mover <strong className="font-semibold">{itemMarcado.titulo}</strong> para
                   </p>
-                  <div className="mt-2 grid grid-cols-7 gap-1">
-                    {TIERS.map((t) => (
+                  {/* No celular, muitas categorias rolam aqui dentro, para não cobrir o quadro. */}
+                  <div
+                    className={`-mx-1 mt-1 grid gap-1 p-1 max-lg:max-h-28 max-lg:overflow-y-auto ${
+                      !curtos
+                        ? "grid-cols-3"
+                        : categorias.length > 7
+                          ? "grid-cols-5"
+                          : "grid-cols-7"
+                    }`}
+                  >
+                    {categorias.map(({ codigo, nome }, i) => (
                       <BotaoTier
-                        key={t}
-                        tier={t}
-                        ligado={areaMarcada === t}
-                        onClick={() => enviar(itemMarcado.id, t)}
+                        key={codigo}
+                        nome={nome}
+                        cor={COR_DA_CATEGORIA[i]}
+                        ligado={areaMarcada === codigo}
+                        onClick={() => enviar(itemMarcado.id, codigo)}
                       />
                     ))}
                   </div>
@@ -257,8 +357,14 @@ export function Quadro({
               ) : (
                 itens.length > 0 && (
                   <p className="mt-2 text-detalhe text-suave">
-                    Arraste uma capa, ou toque nela para escolher o tier.
-                    <span className="max-lg:hidden"> No teclado, use a letra do tier.</span>
+                    Arraste uma capa, ou toque nela para escolher a categoria.
+                    <span className="max-lg:hidden">
+                      {" "}
+                      No teclado, use{" "}
+                      {categorias.every((c) => c.nome.length === 1)
+                        ? "a letra da categoria."
+                        : "os números: 1 é a primeira categoria."}
+                    </span>
                   </p>
                 )
               )}

@@ -1,20 +1,23 @@
 "use client";
 
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { removerExemplos } from "@/app/acoes";
 import type { ItemDaColecao, ResumoLista } from "@/db/consultas";
-import { formatarNota, NOME_TIPO, resumoDaSecao, type Secao } from "@/lib/dominio";
-import { mudarEndereco } from "@/lib/endereco";
+import { enderecoDoItem, formatarNota, NOME_TIPO, resumoDaSecao, type Secao } from "@/lib/dominio";
 import { decadasDe, FAIXAS_DE_NOTA, GRUPOS, guardarOrdem, ORDENS, type Ordem } from "@/lib/filtros";
 import { BarraDaColecao, limparFiltros } from "./barra-da-colecao";
 import { Botao } from "./botao";
 import { Cabecalho } from "./cabecalho";
 import { Capa, CapaEscolhivel } from "./capa";
-import { Ficha } from "./ficha";
-import { FormularioItem } from "./formulario-item";
+import { guardarVolta } from "./ficha-acoes";
 import { PrimeiroUso } from "./primeiro-uso";
 import { Nota } from "./selo";
+import { Trilho } from "./trilho";
+
+const nomeCompleto = (item: ItemDaColecao) =>
+  `${item.titulo}, nota ${formatarNota(item.nota)}${item.completou100 ? ", platinado" : ""}`;
 
 export function Colecao({
   secao,
@@ -35,17 +38,16 @@ export function Colecao({
   const endereco = useSearchParams();
   const escolhido = Number(endereco.get("item")) || null;
   const [ordem, setOrdem] = useState(ordemInicial);
-  const [aberto, setAberto] = useState<ItemDaColecao | null>(null);
   const [ocupado, iniciar] = useTransition();
 
   // Um item recém-adicionado pode chegar à tela um instante depois de ser escolhido.
   const presente = itens.some((i) => i.id === escolhido);
   useEffect(() => {
     if (!presente) return;
-    // Quem chega por um link vê a capa; em tela estreita, ela rola para cima da gaveta da ficha.
-    document
-      .querySelector(`[data-item="${escolhido}"]`)
-      ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    // Quem volta da ficha, ou acabou de adicionar, encontra a capa à vista e com o foco.
+    const capa = document.querySelector<HTMLElement>(`[data-item="${escolhido}"]`);
+    capa?.focus({ preventScroll: true });
+    capa?.scrollIntoView({ block: "center" });
   }, [escolhido, presente]);
 
   // Um valor que não existe no endereço vale como nenhum filtro.
@@ -57,30 +59,21 @@ export function Colecao({
 
   const semGrupo = itens.filter((i) => (!faixa || faixa.passa(i)) && (!decada || decada.passa(i)));
   const visiveis = semGrupo.filter((i) => !grupo || grupo.passa(i)).sort(ORDENS[ordem].comparar);
-  // Em jogos, os completados 100% vêm antes dos outros, qualquer que seja a ordem.
-  const cem = visiveis.filter((i) => i.completou100);
-  const outros = visiveis.filter((i) => !i.completou100);
-  const marcado = visiveis.find((i) => i.id === escolhido);
-  // No computador a ficha nunca fica vazia: sem escolha, mostra o primeiro da grade.
-  const naFicha = marcado ?? (secao === "jogos" ? [...cem, ...outros] : visiveis)[0];
+  const platinados = visiveis.filter((i) => i.completou100);
   const exemplos = itens.filter((i) => i.exemplo).length;
 
   const grade = (lista: ItemDaColecao[]) => (
     <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5">
       {lista.map((item) => (
         <li key={item.id}>
-          <button
-            type="button"
+          <Link
+            href={enderecoDoItem(item)}
             data-item={item.id}
-            aria-pressed={marcado?.id === item.id}
-            aria-label={`${item.titulo}, nota ${formatarNota(item.nota)}${item.completou100 ? ", completado 100%" : ""}`}
-            onClick={() => mudarEndereco({ item: item.id })}
-            className="group block size-full scroll-mt-barra rounded-cartao text-left max-lg:scroll-mb-gaveta"
+            aria-label={nomeCompleto(item)}
+            onClick={guardarVolta}
+            className="group block size-full scroll-mt-barra rounded-cartao text-left"
           >
-            <CapaEscolhivel
-              className="h-full cartao"
-              escolhida={marcado ? marcado.id === item.id : naFicha?.id === item.id && "computador"}
-            >
+            <CapaEscolhivel className="h-full cartao" escolhida={false}>
               <Capa item={item} comSelo />
               <span className="block p-3">
                 <Nota nota={item.nota} />
@@ -93,7 +86,7 @@ export function Colecao({
                 </span>
               </span>
             </CapaEscolhivel>
-          </button>
+          </Link>
         </li>
       ))}
     </ul>
@@ -115,7 +108,7 @@ export function Colecao({
     <>
       <Cabecalho titulo={titulo}>{resumoDaSecao(secao, itens)}</Cabecalho>
 
-      <div className="pagina grid gap-12 pt-3 pb-12 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="pagina grid grid-cols-[minmax(0,1fr)] gap-12 pt-3 pb-12 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <main>
           <BarraDaColecao
             secao={secao}
@@ -150,30 +143,47 @@ export function Colecao({
                 Limpar filtros
               </Botao>
             </div>
-          ) : secao === "jogos" && !grupo ? (
+          ) : secao === "jogos" && ligados.length === 0 ? (
             <>
-              {(cem.length > 0 || ligados.length === 0) && (
-                <section aria-labelledby="titulo-cem" className="mb-8">
-                  <h2 id="titulo-cem" className="mt-3 mb-4 titulo text-subtitulo text-realce">
-                    Completados 100%
-                  </h2>
-                  {cem.length > 0 ? (
-                    grade(cem)
-                  ) : (
-                    <p className="text-suave">
-                      Nenhum ainda. Marque “Completei 100% deste jogo” ao adicionar ou editar.
-                    </p>
+              <section aria-labelledby="titulo-platinados" className="mb-8">
+                <h2 id="titulo-platinados" className="mt-3 mb-4 titulo text-subtitulo text-realce">
+                  Platinados
+                  {platinados.length > 0 && (
+                    <span className="font-normal text-suave"> · {platinados.length}</span>
                   )}
-                </section>
-              )}
-              {outros.length > 0 && (
-                <section aria-labelledby="titulo-outros" className="border-t border-linha pt-6">
-                  <h2 id="titulo-outros" className="mb-4 titulo text-subtitulo text-realce">
-                    Outros jogos
-                  </h2>
-                  {grade(outros)}
-                </section>
-              )}
+                </h2>
+                {platinados.length > 0 ? (
+                  <Trilho nome="Platinados">
+                    {platinados.map((item) => (
+                      <li key={item.id} className="w-32 sm:w-40">
+                        <Link
+                          href={enderecoDoItem(item)}
+                          aria-label={nomeCompleto(item)}
+                          onClick={guardarVolta}
+                          className="group block rounded-canto"
+                        >
+                          <CapaEscolhivel escolhida={false}>
+                            <Capa item={item} comSelo />
+                          </CapaEscolhivel>
+                          <span className="mt-2 block">
+                            <Nota nota={item.nota} />
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </Trilho>
+                ) : (
+                  <p className="text-suave">
+                    Nenhum ainda. Marque “Platinei este jogo” ao adicionar ou editar.
+                  </p>
+                )}
+              </section>
+              <section aria-labelledby="titulo-todos" className="border-t border-linha pt-6">
+                <h2 id="titulo-todos" className="mb-4 titulo text-subtitulo text-realce">
+                  Todos os jogos
+                </h2>
+                {grade(visiveis)}
+              </section>
             </>
           ) : (
             <div className="pt-3">{grade(visiveis)}</div>
@@ -190,35 +200,8 @@ export function Colecao({
             </Botao>
           )}
         </main>
-        <div className="grid content-start gap-12 lg:block lg:space-y-12 lg:pt-3">
-          {painel}
-          {naFicha && (
-            <Ficha
-              key={naFicha.id}
-              item={naFicha}
-              listas={listas}
-              aberta={Boolean(marcado)}
-              aoEditar={() => setAberto(naFicha)}
-              aoFechar={() => mudarEndereco({ item: null })}
-            />
-          )}
-        </div>
+        <div className="lg:pt-3">{painel}</div>
       </div>
-
-      {aberto && (
-        <FormularioItem
-          key={aberto.id}
-          secao={secao}
-          item={aberto}
-          colecao={itens}
-          tipoInicial={aberto.tipo}
-          aoAbrir={(item) => {
-            mudarEndereco({ item: item.id });
-            setAberto(item);
-          }}
-          aoFechar={() => setAberto(null)}
-        />
-      )}
     </>
   );
 }

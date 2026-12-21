@@ -14,22 +14,30 @@ export function Adicionar({ itens }: { itens: ItemDaColecao[] }) {
   const endereco = usePathname();
   const filtro = useSearchParams().get("tipo");
   const [aberto, setAberto] = useState<ItemDaColecao | "novo" | null>(null);
-  useEffect(() => aoPedirAdicionar(() => setAberto("novo")), []);
+  const [titulo, setTitulo] = useState("");
+
+  function abrirNovo(titulo: string) {
+    setTitulo(titulo);
+    setAberto("novo");
+  }
+  useEffect(() => aoPedirAdicionar(abrirNovo), []);
 
   const secao = SECOES.find((s) => ENDERECO_DA_SECAO[s] === endereco);
   const tipos = secao ? TIPOS_DA_SECAO[secao] : TIPOS;
 
   return (
     <>
-      <Botao variante="principal" onClick={() => setAberto("novo")}>
+      <Botao variante="principal" onClick={() => abrirNovo("")}>
         Adicionar
       </Botao>
       {aberto && (
         <FormularioItem
           key={aberto === "novo" ? "novo" : aberto.id}
-          secao={aberto === "novo" ? secao : secaoDoTipo(aberto.tipo)}
+          // A busca do topo vale para a coleção inteira, então o título dela pode ser de qualquer tipo.
+          secao={aberto !== "novo" ? secaoDoTipo(aberto.tipo) : titulo ? undefined : secao}
           item={aberto === "novo" ? null : aberto}
           colecao={itens}
+          tituloInicial={titulo}
           tipoInicial={tipos.find((t) => t === filtro) ?? tipos[0]}
           aoAbrir={setAberto}
           aoFechar={(guardado) => {

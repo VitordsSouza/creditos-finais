@@ -36,6 +36,12 @@ type Obra = {
   internacional: string;
   original: string;
   ano: number | null;
+  /** Ano em que a série terminou. */
+  fim: number | null;
+  /** Em minutos. Nas séries, a de um episódio. */
+  duracao: number | null;
+  /** Em inglês, separados por vírgula, como o IMDb escreve. */
+  generos: string | null;
   votos: number;
   brasileiro?: string;
   /** O título que o próprio site do IMDb mostra no Brasil, quando há mais de um. */
@@ -162,8 +168,18 @@ async function juntar(origem: string, aoAndar: (porcento: number) => void) {
   const obras = new Map<number, Obra>();
   await ler(
     endereco(origem, "title.basics"),
-    ["tconst", "titleType", "primaryTitle", "originalTitle", "isAdult", "startYear"],
-    (codigo, tipo, internacional, original, adulto, ano) => {
+    [
+      "tconst",
+      "titleType",
+      "primaryTitle",
+      "originalTitle",
+      "isAdult",
+      "startYear",
+      "endYear",
+      "runtimeMinutes",
+      "genres",
+    ],
+    (codigo, tipo, internacional, original, adulto, ano, fim, duracao, generos) => {
       const id = numero(codigo);
       const quantos = votos.get(id);
       if (!quantos || !(tipo in SERIE) || adulto !== "0") return;
@@ -172,6 +188,9 @@ async function juntar(origem: string, aoAndar: (porcento: number) => void) {
         internacional: soltar(internacional),
         original: soltar(original),
         ano: Number(ano) || null,
+        fim: Number(fim) || null,
+        duracao: Number(duracao) || null,
+        generos: generos === "\\N" ? null : soltar(generos),
         votos: quantos,
         outros: [],
       });
@@ -210,14 +229,15 @@ function gravar(arquivo: string, obras: Map<number, Obra>, quando: number) {
     db.exec(`
       create table obras (
         id integer primary key, serie integer not null, titulo text not null, original text,
-        ano integer, votos integer not null, nomes text not null
+        ano integer, votos integer not null, nomes text not null,
+        fim integer, duracao integer, generos text
       );
       create virtual table busca using fts5(
         nomes, content='obras', content_rowid='id', prefix='1 2 3'
       );
       create table sobre (quando integer not null, total integer not null);
     `);
-    const inserir = db.prepare("insert into obras values (?, ?, ?, ?, ?, ?, ?)");
+    const inserir = db.prepare("insert into obras values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
     let total = 0;
     db.transaction(() => {
       for (const [id, obra] of obras) {
@@ -231,8 +251,9 @@ function gravar(arquivo: string, obras: Map<number, Obra>, quando: number) {
         nomes.delete("");
         if (!nomes.size) continue;
         const original = obra.original === titulo ? null : obra.original;
-        const { serie, ano, votos } = obra;
-        inserir.run(id, serie, titulo, original, ano, votos, [...nomes].join("\n"));
+        const { serie, ano, votos, fim, duracao, generos } = obra;
+        const juntos = [...nomes].join("\n");
+        inserir.run(id, serie, titulo, original, ano, votos, juntos, fim, duracao, generos);
         total++;
       }
       db.exec("insert into busca(busca) values ('rebuild')");

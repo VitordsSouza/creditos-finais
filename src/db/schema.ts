@@ -1,5 +1,5 @@
 import { integer, primaryKey, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
-import { FILTROS, FONTES, TIERS, TIPOS } from "../lib/dominio";
+import { CATEGORIAS_INICIAIS, FILTROS, FONTES, TIPOS, type Categoria } from "../lib/dominio";
 
 const momento = (nome: string) =>
   integer(nome, { mode: "timestamp_ms" })
@@ -46,6 +46,8 @@ export const listas = sqliteTable("listas", {
   nome: text().notNull(),
   /** Define quais itens da coleção aparecem na lista. */
   filtro: text({ enum: FILTROS }).notNull().default("tudo"),
+  /** Da melhor para a pior. */
+  categorias: text({ mode: "json" }).$type<Categoria[]>().notNull().default(CATEGORIAS_INICIAIS),
 });
 
 /** Onde cada item está em cada lista. Sem registro = "não classificado". */
@@ -58,7 +60,8 @@ export const posicoes = sqliteTable(
     itemId: integer("item_id")
       .notNull()
       .references(() => itens.id, { onDelete: "cascade" }),
-    tier: text({ enum: TIERS }).notNull(),
+    /** O código da categoria, dentro da lista. */
+    tier: text().notNull(),
     ordem: integer().notNull(),
   },
   (t) => [primaryKey({ columns: [t.listaId, t.itemId] })],

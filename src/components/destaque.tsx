@@ -44,7 +44,7 @@ export function Destaque({ itens }: { itens: Item[] }) {
             <p className="mt-1">
               {NOME_TIPO[item.tipo].um}
               {item.ano && ` de ${item.ano}`}
-              {item.completou100 && ", completado 100%"}
+              {item.completou100 && ", platinado"}
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2">
               <Nota nota={item.nota} grande />

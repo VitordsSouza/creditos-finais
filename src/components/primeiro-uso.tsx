@@ -11,14 +11,14 @@ import { OfertaDoCatalogo } from "./catalogo";
 
 const TEXTO = {
   tudo: {
-    titulo: "Guarde o primeiro filme, série ou jogo que você terminou",
+    titulo: "Guarde o primeiro filme, série ou jogo",
     adicionar: "Adicionar o primeiro",
   },
   filmesESeries: {
     titulo: "Guarde o primeiro filme ou série que você terminou",
     adicionar: "Adicionar o primeiro",
   },
-  jogos: { titulo: "Guarde o primeiro jogo que você terminou", adicionar: "Adicionar jogo" },
+  jogos: { titulo: "Dê nota ao primeiro jogo que você jogou", adicionar: "Adicionar jogo" },
 };
 
 /** Três exemplos ilustrados: um de cada tipo ou, em uma página, só do que é dela. */
@@ -41,7 +41,7 @@ export function PrimeiroUso({ secao }: { secao?: Secao }) {
           Dê uma nota de 0 a 10 e, quando quiser, compare com os outros em uma tier list.
         </p>
         <div className="mt-6 mb-3 flex flex-wrap gap-2">
-          <Botao variante="principal" onClick={pedirAdicionar}>
+          <Botao variante="principal" onClick={() => pedirAdicionar()}>
             {adicionar}
           </Botao>
           <Botao disabled={ocupado} onClick={() => iniciar(() => adicionarExemplos(secao))}>

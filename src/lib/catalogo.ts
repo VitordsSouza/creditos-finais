@@ -6,6 +6,7 @@ import Database from "better-sqlite3";
 import { arquivoDoCatalogo, FORMATO_DO_CATALOGO } from "@/db/arquivo";
 import type { Achado, SituacaoDoCatalogo } from "./busca";
 import { comAlgarismos, palavras, semArtigo } from "./titulo";
+import { temTmdb } from "./tmdb";
 
 type Linha = {
   id: number;
@@ -103,7 +104,8 @@ export function situacaoDoCatalogo(): SituacaoDoCatalogo {
   return {
     pronto,
     ...montagem(),
-    semBusca: !pronto && !process.env.TMDB_TOKEN?.trim(),
+    semBusca: !pronto && !temTmdb(),
+    comTmdb: temTmdb(),
   };
 }
 
@@ -129,4 +131,62 @@ export function montarCatalogo() {
     terminar("Não foi possível baixar o catálogo.");
   });
   processo.on("exit", (codigo) => terminar(codigo ? "Não foi possível baixar o catálogo." : null));
+}
+
+const GENEROS: Record<string, string> = {
+  Action: "Ação",
+  Adult: "Adulto",
+  Adventure: "Aventura",
+  Animation: "Animação",
+  Biography: "Biografia",
+  Comedy: "Comédia",
+  Crime: "Crime",
+  Documentary: "Documentário",
+  Drama: "Drama",
+  Family: "Família",
+  Fantasy: "Fantasia",
+  "Film-Noir": "Noir",
+  "Game-Show": "Game show",
+  History: "História",
+  Horror: "Terror",
+  Music: "Música",
+  Musical: "Musical",
+  Mystery: "Mistério",
+  News: "Jornalismo",
+  "Reality-TV": "Reality show",
+  Romance: "Romance",
+  "Sci-Fi": "Ficção científica",
+  Short: "Curta",
+  Sport: "Esporte",
+  "Talk-Show": "Talk show",
+  Thriller: "Suspense",
+  War: "Guerra",
+  Western: "Faroeste",
+};
+
+/** O que o catálogo sabe de uma obra, além do que vai para o item. Nulo sem catálogo ou sem a obra. */
+export function detalhesNoCatalogo(codigo: string) {
+  const id = Number(codigo.match(/^(?:filme|serie)\/tt(\d{7,})$/)?.[1]);
+  if (!id) return null;
+  return lendo((db) => {
+    const obra = db
+      .prepare<
+        [number],
+        {
+          original: string | null;
+          fim: number | null;
+          duracao: number | null;
+          generos: string | null;
+        }
+      >("select original, fim, duracao, generos from obras where id = ?")
+      .get(id);
+    if (!obra) return null;
+    return {
+      original: obra.original,
+      fim: obra.fim,
+      duracao: obra.duracao,
+      // Um gênero novo do IMDb aparece como veio até ganhar tradução.
+      generos: obra.generos?.split(",").map((g) => GENEROS[g] ?? g) ?? [],
+    };
+  });
 }

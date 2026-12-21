@@ -7,19 +7,23 @@ import type { Tipo } from "@/lib/dominio";
 import { Entrada } from "./campo";
 import { Capa } from "./capa";
 
-/** O catálogo fica neste computador e responde na hora; o IGDB é um site, com limite de pedidos. */
-const ESPERA: Record<Tipo, number> = { filme: 150, serie: 150, jogo: 350 };
+/** O catálogo fica neste computador e responde na hora; o TMDB e o IGDB são sites, com limite de pedidos. */
+const NA_HORA = 150;
+const PELA_INTERNET = 350;
 
 /** Campo de título que sugere filmes, séries e jogos enquanto a pessoa digita. */
 export function CampoTitulo({
   tipo,
   valor,
+  procurarAoAbrir,
   erro: erroDoCampo,
   aoMudar,
   aoEscolher,
 }: {
   tipo: Tipo;
   valor: string;
+  /** O título já chegou escrito e ainda não foi procurado. */
+  procurarAoAbrir: boolean;
   erro?: string;
   aoMudar: (titulo: string) => void;
   aoEscolher: (achado: Achado) => void;
@@ -27,21 +31,23 @@ export function CampoTitulo({
   const id = useId();
   const caixa = useRef<HTMLDivElement>(null);
   // Só o que foi digitado agora dispara busca: abrir um item para editar, não.
-  const [digitado, setDigitado] = useState("");
+  const [digitado, setDigitado] = useState(procurarAoAbrir ? valor : "");
   const [resposta, setResposta] = useState<{ chave: string; tipo: Tipo; corpo: RespostaBusca }>();
   const [fechada, setFechada] = useState<string>();
   const [ativo, setAtivo] = useState(-1);
 
   const texto = digitado.trim();
   const busca = texto.length >= 2;
-  const versao = useCatalogo()?.pronto?.quando;
+  const catalogo = useCatalogo();
+  const versao = catalogo?.pronto?.quando;
+  const espera = tipo === "jogo" || catalogo?.comTmdb ? PELA_INTERNET : NA_HORA;
   // Trocar de Filme para Série refaz a busca, e o catálogo ficar pronto também.
   const chave = `${tipo}:${versao}:${texto}`;
 
   useEffect(() => {
     if (!busca) return;
     const controle = new AbortController();
-    const espera = setTimeout(async () => {
+    const relogio = setTimeout(async () => {
       let corpo: RespostaBusca;
       try {
         const r = await fetch(`/api/buscar?${new URLSearchParams({ tipo, q: texto })}`, {
@@ -54,12 +60,12 @@ export function CampoTitulo({
       if (controle.signal.aborted) return;
       setResposta({ chave, tipo, corpo });
       setAtivo(-1);
-    }, ESPERA[tipo]);
+    }, espera);
     return () => {
-      clearTimeout(espera);
+      clearTimeout(relogio);
       controle.abort();
     };
-  }, [busca, chave, tipo, texto]);
+  }, [busca, chave, espera, tipo, texto]);
 
   // Enquanto a próxima resposta não chega, as sugestões anteriores ficam na tela.
   const corpo = busca && resposta?.tipo === tipo ? resposta.corpo : undefined;
@@ -107,7 +113,9 @@ export function CampoTitulo({
       ? "Buscando…"
       : corpo && achados.length === 0
         ? "Nada encontrado. Dá para preencher à mão."
-        : undefined);
+        : corpo && "aviso" in corpo
+          ? corpo.aviso
+          : undefined);
 
   return (
     <div ref={caixa}>

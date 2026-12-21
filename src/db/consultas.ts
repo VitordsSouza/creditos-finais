@@ -2,15 +2,23 @@ import "server-only";
 import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import { connection } from "next/server";
 import { cache } from "react";
-import { passaNoFiltro, type Posicoes, type Tier, type Tipo, type Vinculo } from "@/lib/dominio";
+import {
+  CATEGORIAS_INICIAIS,
+  passaNoFiltro,
+  type Categoria,
+  type Posicoes,
+  type Tipo,
+  type Vinculo,
+} from "@/lib/dominio";
 import { acharCapa } from "@/lib/capa-da-obra";
 import { limparCapasDoDia } from "@/lib/capas";
-import { pastaDeCapas } from "./arquivo";
+import { chaveDosDetalhes } from "@/lib/obra";
+import { pastaDeCapas, pastaDeDetalhes } from "./arquivo";
 import { getDb } from "./index";
 import { itens, listas, posicoes, vinculos, type Item } from "./schema";
 
-export function posicoesVazias(): Posicoes {
-  return { S: [], A: [], B: [], C: [], D: [], E: [], F: [] };
+export function posicoesVazias(categorias = CATEGORIAS_INICIAIS): Posicoes {
+  return Object.fromEntries(categorias.map((c) => [c.codigo, []]));
 }
 
 export type ItemDaColecao = Item & { vinculos: Vinculo[] };
@@ -50,9 +58,13 @@ async function completarCapasDoDia(colecao: ItemDaColecao[]) {
 export const buscarItens = cache(async () => {
   await connection();
   const colecao = lerColecao(getDb());
+  const detalhes = pastaDeDetalhes();
   limparCapasDoDia(
     pastaDeCapas(),
     colecao.flatMap((i) => i.capaUrl ?? []),
+    detalhes
+      ? { pasta: detalhes, emUso: colecao.flatMap((i) => chaveDosDetalhes(i.vinculos) ?? []) }
+      : undefined,
   );
   void completarCapasDoDia(colecao).catch((erro) => console.error("Capas que faltam:", erro));
   return colecao;
@@ -62,8 +74,10 @@ export type ResumoLista = {
   id: number;
   nome: string;
   filtro: (typeof listas.$inferSelect)["filtro"];
+  categorias: Categoria[];
   total: number;
-  porTier: Record<Tier, { id: number; tipo: Tipo }[]>;
+  /** Pelo código da categoria. */
+  porTier: Record<string, { id: number; tipo: Tipo }[]>;
 };
 
 export async function buscarListas(): Promise<ResumoLista[]> {
@@ -81,10 +95,12 @@ export async function buscarListas(): Promise<ResumoLista[]> {
       const dentro = new Map(
         todosItens.filter((i) => passaNoFiltro(i, lista.filtro)).map((i) => [i.id, i.tipo]),
       );
-      const porTier: ResumoLista["porTier"] = { S: [], A: [], B: [], C: [], D: [], E: [], F: [] };
+      const porTier: ResumoLista["porTier"] = Object.fromEntries(
+        lista.categorias.map((c) => [c.codigo, []]),
+      );
       for (const p of todasPosicoes) {
         const tipo = p.listaId === lista.id && dentro.get(p.itemId);
-        if (tipo) porTier[p.tier].push({ id: p.itemId, tipo });
+        if (tipo) porTier[p.tier]?.push({ id: p.itemId, tipo });
       }
       return { ...lista, total: dentro.size, porTier };
     });
@@ -104,14 +120,14 @@ export async function buscarLista(id: number) {
     .filter((i) => passaNoFiltro(i, lista.filtro));
   const ids = new Set(candidatos.map((i) => i.id));
 
-  const iniciais = posicoesVazias();
+  const iniciais = posicoesVazias(lista.categorias);
   const salvas = db
     .select()
     .from(posicoes)
     .where(eq(posicoes.listaId, id))
     .orderBy(asc(posicoes.ordem))
     .all();
-  for (const p of salvas) if (ids.has(p.itemId)) iniciais[p.tier].push(p.itemId);
+  for (const p of salvas) if (ids.has(p.itemId)) iniciais[p.tier]?.push(p.itemId);
 
   return { lista, itens: candidatos, posicoes: iniciais };
 }

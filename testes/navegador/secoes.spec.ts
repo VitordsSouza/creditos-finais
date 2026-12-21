@@ -24,28 +24,30 @@ test("jogos ficam só em Jogos, e o link da página atual aparece marcado", asyn
   await expect(topo(page).locator("[aria-current]")).toHaveText("Jogos");
 });
 
-test("os completados 100% vêm primeiro, e a ordem vale dentro de cada grupo", async ({ page }) => {
+test("os platinados têm uma fileira no alto e continuam em Todos os jogos", async ({ page }) => {
   guardar({ titulo: "Hades", nota: 9, cem: true });
   guardar({ titulo: "Elden Ring", nota: 10 });
   guardar({ titulo: "Celeste", nota: 9.2, cem: true });
   guardar({ titulo: "Stardew Valley", nota: 8 });
   await page.goto("/jogos");
-  await expect(page.getByText("4 jogos, 2 completados 100%")).toBeVisible();
-  // Sem escolha, a ficha mostra o primeiro da tela.
-  await expect(page.getByRole("region", { name: "Ficha de Celeste" })).toBeVisible();
+  await expect(page.getByText("4 jogos, 2 platinados")).toBeVisible();
 
   await page.getByLabel("Ordenar por").selectOption("Maior nota");
-  expect(await nomes(page)).toEqual(["Celeste", "Hades", "Elden Ring", "Stardew Valley"]);
-  const outros = page.getByRole("region", { name: "Outros jogos" }).getByRole("listitem");
-  await expect(outros).toHaveCount(2);
+  expect(await nomes(page)).toEqual(["Elden Ring", "Celeste", "Hades", "Stardew Valley"]);
+  const fileira = page.getByRole("region", { name: "Platinados" }).getByRole("link");
+  await expect(fileira).toHaveCount(2);
+  await expect(fileira.first()).toHaveAccessibleName("Celeste, nota 9,2, platinado");
 
-  // Marcar 100% muda o jogo de grupo.
+  // Platinar põe o jogo na fileira, sem tirar da grade.
   await capas(page).filter({ hasText: "Elden" }).click();
   await page.getByRole("button", { name: "Editar" }).click();
-  await page.getByLabel("Completei 100% deste jogo").check();
+  await page.getByLabel("Platinei este jogo").check();
   await page.getByRole("button", { name: "Salvar" }).click();
-  await expect(outros).toHaveCount(1);
-  await expect(page.getByText("4 jogos, 3 completados 100%")).toBeVisible();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await page.getByRole("link", { name: "Voltar para Jogos" }).click();
+  await expect(fileira).toHaveCount(3);
+  await expect(capas(page)).toHaveCount(4);
+  await expect(page.getByText("4 jogos, 3 platinados")).toBeVisible();
 });
 
 test("em Filmes e séries só dá para escolher entre os dois", async ({ page }) => {
@@ -80,10 +82,10 @@ test("cada página sugere o que entra na lista e mostra só as que servem", asyn
   await expect(listas).toHaveCount(2);
   await expect(listas.filter({ hasText: "Melhores filmes" })).toHaveCount(0);
   await abrir();
-  expect(await opcoes(page)).toEqual(["Só jogos 100%", "Só jogos", "Filmes, séries e jogos"]);
+  expect(await opcoes(page)).toEqual(["Só jogos platinados", "Só jogos", "Filmes, séries e jogos"]);
 
   await page.goto("/tier-lists");
-  await expect(page.getByText("3 listas, do S ao F")).toBeVisible();
+  await expect(page.getByText("3 listas")).toBeVisible();
   await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(3);
   await abrir();
   expect(await opcoes(page)).toHaveLength(5);
@@ -94,7 +96,7 @@ test("cada página sugere o que entra na lista e mostra só as que servem", asyn
   // Dentro de uma lista, o link do topo continua marcado.
   await expect(topo(page).locator("[aria-current]")).toHaveText("Tier lists");
   await page.getByRole("link", { name: "Todas as tier lists" }).click();
-  await expect(page.getByText("4 listas, do S ao F")).toBeVisible();
+  await expect(page.getByText("4 listas")).toBeVisible();
 });
 
 test("os exemplos de jogos não trazem filmes", async ({ page }) => {
@@ -105,11 +107,16 @@ test("os exemplos de jogos não trazem filmes", async ({ page }) => {
 });
 
 test("o topo e as páginas cabem em uma janela estreita", async ({ page }) => {
-  guardar({ titulo: "Celeste", cem: true });
+  // Uma fileira maior que a tela não pode alargar a página.
+  for (let i = 1; i <= 12; i++) guardar({ titulo: `Jogo ${i}`, nota: 8, cem: true });
   for (const width of [375, 700, 1024]) {
     await page.setViewportSize({ width, height: 800 });
     for (const endereco of ["/", "/filmes-e-series", "/jogos", "/tier-lists"]) {
       await page.goto(endereco);
+      // A página chega aos poucos: medir antes da fileira não provaria nada.
+      if (endereco === "/jogos") {
+        await expect(page.getByRole("region", { name: "Platinados" })).toBeVisible();
+      }
       const sobra = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       );

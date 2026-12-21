@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { buscarNoCatalogo, situacaoDoCatalogo } from "@/lib/catalogo";
+import { buscarNoCatalogo, detalhesNoCatalogo, situacaoDoCatalogo } from "@/lib/catalogo";
 import { palavras } from "@/lib/titulo";
 import { montar } from "../../scripts/catalogo";
 import { abrirImdb, ARQUIVOS } from "../imdb";
@@ -37,7 +37,47 @@ test("sem catálogo não há onde buscar, e o app sabe disso", () => {
     porcento: null,
     erro: null,
     semBusca: true,
+    comTmdb: false,
   });
+});
+
+const buscarNaRota = async (q: string) => {
+  const { GET } = await import("@/app/api/buscar/route");
+  const pedido = { nextUrl: new URL(`http://app/api/buscar?tipo=filme&q=${q}`) };
+  return (await GET(pedido as Parameters<typeof GET>[0])).json();
+};
+
+test("com a chave, o TMDB vem primeiro; se ele falha, o catálogo responde e avisa", async () => {
+  await montarDe();
+  vi.stubEnv("TMDB_TOKEN", "a.b.c");
+  const rede = vi.fn<typeof fetch>();
+  vi.stubGlobal("fetch", rede);
+
+  rede.mockResolvedValueOnce(
+    Response.json({
+      results: [{ id: 438631, title: "Duna", release_date: "2021-09-15", poster_path: null }],
+    }),
+  );
+  expect(await buscarNaRota("duna")).toEqual({
+    resultados: [expect.objectContaining({ vinculo: { fonte: "tmdb", codigo: "movie/438631" } })],
+  });
+  expect(situacaoDoCatalogo()).toMatchObject({ comTmdb: true, semBusca: false });
+
+  rede.mockRejectedValueOnce(new TypeError("sem internet"));
+  const reserva = await buscarNaRota("duna");
+  expect(reserva.aviso).toBe("O TMDB não respondeu. Resultados do catálogo deste computador.");
+  expect(reserva.resultados[0].vinculo.fonte).toBe("imdb");
+
+  rede.mockResolvedValueOnce(new Response(null, { status: 401 }));
+  expect((await buscarNaRota("duna")).aviso).toBe(
+    "O TMDB recusou a chave. Resultados do catálogo deste computador.",
+  );
+});
+
+test("sem catálogo, a falha do TMDB aparece como erro", async () => {
+  vi.stubEnv("TMDB_TOKEN", "a.b.c");
+  vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockRejectedValue(new TypeError("sem internet")));
+  expect(await buscarNaRota("duna")).toEqual({ erro: expect.stringContaining("não respondeu") });
 });
 
 test("guarda só filmes e séries conhecidos, sem conteúdo adulto", async () => {
@@ -165,4 +205,37 @@ test("um arquivo estragado conta como sem catálogo", () => {
   fs.writeFileSync(destino, "isto não é um banco de dados, é só um texto qualquer".repeat(20));
   expect(buscarNoCatalogo("filme", "duna")).toBeNull();
   expect(situacaoDoCatalogo().pronto).toBeNull();
+});
+
+test("guarda duração, gêneros em português e o ano em que a série terminou", async () => {
+  await montarDe();
+  expect(detalhesNoCatalogo("filme/tt0068646")).toEqual({
+    original: "The Godfather",
+    fim: null,
+    duracao: 175,
+    generos: ["Crime", "Drama"],
+  });
+  expect(detalhesNoCatalogo("serie/tt10919420")).toMatchObject({
+    fim: 2025,
+    generos: ["Ação", "Drama", "Suspense"],
+  });
+  // Um gênero sem tradução aparece como veio; obra sem dados, sem nada.
+  expect(detalhesNoCatalogo("filme/tt0317248")?.generos).toEqual([
+    "Crime",
+    "Drama",
+    "Unknown-Genre",
+  ]);
+  expect(detalhesNoCatalogo("filme/tt0087182")).toMatchObject({ duracao: null, generos: [] });
+  expect(detalhesNoCatalogo("filme/tt0000001")).toBeNull();
+  expect(detalhesNoCatalogo("movie/550")).toBeNull();
+});
+
+test("um catálogo do formato anterior conta como sem catálogo", async () => {
+  await montarDe();
+  const Database = (await import("better-sqlite3")).default;
+  const db = new Database(destino);
+  db.pragma("user_version = 1");
+  db.close();
+  expect(situacaoDoCatalogo().pronto).toBeNull();
+  expect(detalhesNoCatalogo("filme/tt0068646")).toBeNull();
 });

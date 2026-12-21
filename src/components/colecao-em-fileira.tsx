@@ -13,7 +13,7 @@ const MAXIMO = 20;
 const FILTROS: { nome: string; passa: (i: Item) => boolean }[] = [
   { nome: "Tudo", passa: () => true },
   ...TIPOS.map((t) => ({ nome: NOME_TIPO[t].varios, passa: (i: Item) => i.tipo === t })),
-  { nome: "Completados 100%", passa: (i) => i.completou100 },
+  { nome: "Platinados", passa: (i) => i.completou100 },
   { nome: "Nota 9 ou mais", passa: (i) => (i.nota ?? 0) >= 9 },
 ];
 

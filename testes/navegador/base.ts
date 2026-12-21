@@ -34,9 +34,8 @@ export function guardar(item: {
   );
 }
 
-/** As capas da coleção, na ordem da tela, como um leitor de tela as anuncia. */
-export const capas = (page: Page) =>
-  page.getByRole("main").getByRole("listitem").getByRole("button");
+/** As capas da grade, na ordem da tela. A fileira de platinados repete algumas e fica de fora. */
+export const capas = (page: Page) => page.getByRole("main").locator("a[data-item]");
 
 /** Cada teste começa com a coleção vazia e falha se a página registrar um erro não previsto. */
 export const test = base.extend<{ erroEsperado: RegExp | null; limpo: void }>({

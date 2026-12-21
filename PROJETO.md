@@ -3,27 +3,34 @@
 Este arquivo conta o que é o projeto, em que pé está, o que vem a seguir e por que cada decisão foi
 tomada. É atualizado no fim de cada etapa. Para instalar e rodar, veja o [README](README.md).
 
-Última atualização: 17/12/2026. Etapas 1 a 4, 4B e 4C concluídas. Etapa atual: **5, Adicionar e editar** (construída; falta o teste com buscas de jogos, que depende do IGDB). A **5B, Catálogo de filmes e séries**, está construída e espera o uso de verdade. A **6, Coleção**, também está construída e espera a sua aprovação.
+Última atualização: 19/12/2026. Etapas 1 a 4, 4B e 4C concluídas. Etapa atual: **5, Adicionar e editar** (construída; falta o teste com buscas de jogos, que depende do IGDB). A **5B, Catálogo de filmes e séries**, está construída e espera o uso de verdade. A **6, Coleção**, também está construída e espera a sua aprovação. A **7, Ficha do item**, e a **8, Tier lists**, também estão construídas e esperam a sua aprovação. A **5C, Busca pelo TMDB**, está construída e espera a chave do TMDB para o teste de verdade. A **8B, Notas e platinados nos jogos**, está construída e espera o uso de verdade. A **8C, Categorias da tier list**, está construída e espera o uso de verdade.
 
 **Próximos passos:**
 
 1. Cadastrar 20 filmes e séries já terminados. Se algum vier com título ou ano errado, corrigir a busca. Isso fecha a 5B.
 2. Pôr no `.env.local` a credencial do IGDB, para testar a busca de jogos e fechar a 5. A chave do OMDb, opcional, traz as capas dos filmes.
-3. Usar e aprovar a [etapa 6, Coleção](#6-coleção-construída-à-espera-do-uso-de-verdade). Depois, desenhar a 7, Ficha do item.
+3. Usar e aprovar a [etapa 6, Coleção](#6-coleção-construída-à-espera-do-uso-de-verdade).
+4. Baixar o catálogo de novo, pelo rodapé (770 MB): o formato mudou, e até lá a busca de filmes e séries fica desligada. Depois, usar e aprovar a
+   [etapa 7, Ficha do item](#7-ficha-do-item-construída-à-espera-do-uso-de-verdade).
+5. Montar uma lista de 50 itens do zero, no computador e no celular, para aprovar a [etapa 8, Tier lists](#8-tier-lists-construída-à-espera-do-uso-de-verdade).
+6. Pôr a chave do TMDB no `.env.local` e fazer 50 buscas reais, para fechar a [etapa 5C, Busca pelo TMDB](#5c-busca-pelo-tmdb-construída-à-espera-da-chave).
+   Até lá a busca continua no catálogo.
+7. Usar a [etapa 8B, Notas e platinados nos jogos](#8b-notas-e-platinados-nos-jogos-construída-à-espera-do-uso-de-verdade), e aprovar.
+8. Usar a [etapa 8C, Categorias da tier list](#8c-categorias-da-tier-list-construída-à-espera-do-uso-de-verdade), e aprovar.
 
 O projeto está em https://github.com/VitordsSouza/creditos-finais, aberto ao público. Para usar ou continuar em outra máquina, veja
 [Continuar em outro computador](#continuar-em-outro-computador).
 
 ## O que é
 
-Um site pessoal para guardar o que a pessoa terminou (filmes, séries e jogos; depois livros e HQs) e
+Um site pessoal para guardar o que a pessoa viu e jogou (filmes, séries e jogos; depois livros e HQs) e
 avaliar de duas formas que não se misturam:
 
 - **Nota individual**, de 0 a 10. Responde "quanto eu gostei disto?".
-- **Tier list**, do S ao F. Responde "isto é melhor ou pior que aquilo?".
+- **Tier list**, do S ao F ou com as categorias que a pessoa escrever. Responde "isto é melhor ou pior que aquilo?".
 
-Mudar a posição em uma tier list nunca muda a nota. Jogos também podem ser marcados como completados
-100% e ter uma tier list só deles.
+Mudar a posição em uma tier list nunca muda a nota. Jogos não precisam ter sido terminados. Os platinados
+podem ser marcados e ter uma tier list só deles.
 
 Cada pessoa roda a sua própria cópia, no seu computador, com a sua coleção e as suas chaves. Não há login,
 conta nem servidor central. O app é feito para o computador; em telas estreitas ele se ajusta, mas usar no
@@ -41,9 +48,9 @@ pela sua etapa do plano.
 | Adicionar e editar | Funciona pelo teclado, em sequência, e a exclusão pode ser desfeita | Cadastrar 20 itens reais |
 | Busca de filmes e séries | Funciona sem chave, com o catálogo do IMDb. Testada com 52 títulos reais | Capas de filmes, que pedem a chave do OMDb ou do TMDB |
 | Busca de jogos (IGDB) | Pronta, só testada com respostas simuladas | Credencial e teste real |
-| Ficha do item | Funciona | Revisão de conteúdo e desenho |
-| Tier lists | Funcionam com mouse, botões e teclado | Renomear lista, conforto com muitos itens |
-| Jogos 100% | Marcação manual, em destaque na página Jogos | Steam |
+| Ficha do item | Página própria, com duração e gêneros do catálogo. Sinopse e dados de jogos só com as chaves | Uso de verdade, e testar com as chaves do TMDB e do IGDB |
+| Tier lists | Funcionam com mouse, botões e teclado, com busca na fila, edição da lista e imagem para baixar | Montar uma lista longa de verdade, arrastar no celular |
+| Jogos platinados | Marcação manual, em uma fileira no alto da página Jogos | Steam |
 | Livros e HQs | Não começou | Tudo |
 
 Pontos fracos conhecidos da base:
@@ -105,6 +112,8 @@ de exemplo e pode ser refeito à vontade.
 | 6 | Coleção | Achar e rever qualquer coisa |
 | 7 | Ficha do item | Tudo sobre um item em um lugar |
 | 8 | Tier lists | Comparar com conforto em qualquer tela |
+| 8B | Notas e platinados nos jogos | Dar nota sem ter terminado, e os platinados à vista |
+| 8C | Categorias da tier list | Cada lista com os nomes e a quantidade que a pessoa quiser |
 | 9 | Steam e jogos 100% | Jogos completados entram sozinhos |
 | 10 | Acabamento e entrega | **Primeira versão**, pronta para outras pessoas |
 | 11 | Livros e HQs | Os dois tipos que faltam |
@@ -186,7 +195,7 @@ dupla de 3 na janela, na ficha e no quadro.
 - Marrom: ação principal, marcas de seleção, régua da nota e capas de série. Nunca em texto, porque no escuro o contraste é de só 3,61.
 - Areia: faixa do topo e capas de filme. Nunca sozinha como contorno no claro, onde quase não aparece.
 - No escuro, a superfície foi de `#0d0c0b` para `#242322` e a linha, de `#1b1a19` para `#454341`.
-- Erro não ganha vermelho: usa moldura forte e texto junto do campo. As cores do S ao F ficam só nas tier lists.
+- Erro não ganha vermelho: usa moldura forte e texto junto do campo. As cores das categorias ficam só nas tier lists.
 
 **Estados.** Todo componente tem normal, mouse em cima, apertado e foco pelo teclado; o que pode ser desligado mostra isso com traço pontilhado. Campo também tem erro;
 capa também tem escolhida. O foco é sempre um contorno de 2 a uma distância de 2. Movimento só em resposta à pessoa, em 150 ms.
@@ -373,6 +382,56 @@ Conferido com o catálogo completo: 52 buscas de filmes e séries reais, de 1957
 15 ms (mediana). A primeira rodada errou três, o que levou às regras do artigo e dos números. O TVmaze entregou as três capas de séries pedidas. São 281 testes
 de regras e 56 no navegador, com um IMDb de mentira. Não conferido: as capas do OMDb e do TMDB, que dependem das chaves.
 
+### 5C. Busca pelo TMDB (construída, à espera da chave)
+
+Pedida em 18/12/2026. O catálogo resolve a busca sem chave, mas custa 770 MB, não traz capa nem sinopse e envelhece até ser atualizado. Com a
+chave, o TMDB traz tudo isso em português, sem baixar nada. O catálogo passa a ser a reserva.
+
+**Ordem da busca de filmes e séries.**
+
+1. Com a chave do TMDB: busca no TMDB.
+2. Sem a chave, ou com o TMDB sem responder: o catálogo, se estiver baixado. Na segunda situação, uma linha avisa "O TMDB não respondeu.
+   Resultados do catálogo deste computador."
+3. Sem nenhum dos dois: preencher à mão, como hoje.
+
+A oferta "Baixar catálogo" da janela de adicionar só aparece sem a chave. O rodapé continua com a data do catálogo e "Atualizar".
+
+**Buscar.** O TMDB responde pela internet, então a busca continua esperando a pessoa parar de digitar. Cada sugestão mostra a capa de verdade,
+título, ano e título original. Um ano no fim do texto, como em "duna 1984", vira filtro de ano.
+
+**Escolher.** Um pedido só traz duração, gêneros, sinopse e o código do IMDb. O item guarda os dois vínculos, TMDB e IMDb, então um filme
+achado no TMDB e o mesmo filme achado no catálogo contam como repetidos.
+
+**Guardar ao adicionar.** Sinopse, duração, gêneros e fim da série, e nos jogos gêneros e plataformas do IGDB, são guardados quando o item entra.
+A ficha abre sem internet e sem gastar pedidos.
+
+- Ficam em `data/detalhes/`, um arquivo por obra, como as capas: fora da coleção e das cópias de segurança, renovados aos 5 meses e apagados
+  aos 6, por causa dos termos do TMDB e do IGDB.
+- Item já cadastrado, ou com os detalhes vencidos, busca na primeira vez que a ficha abrir e guarda dali em diante.
+- Substitui a memória de hoje, que se perde quando o app fecha.
+
+**Custos.** A busca depende da internet; o tempo de resposta não foi medido, porque a chave ainda não existe. São dois pedidos ao TMDB por item
+adicionado: a busca e a escolha.
+
+**Fica de fora.** O OMDb como fonte de busca, apagar o catálogo, busca que corrige erros de digitação, elenco e direção.
+
+O banco da coleção não muda.
+
+Pronta quando: com a chave, 50 buscas reais em português e inglês, com acento e com ano, trazem a obra certa em primeiro lugar pelo menos
+tantas vezes quanto o catálogo, e a ficha de um item adicionado abre com sinopse sem internet.
+
+**O que a construção definiu:**
+
+- Os detalhes vêm do TMDB quando o item tem os dois vínculos; só com o do IMDb, o TMDB dá a sinopse e o catálogo o resto.
+- Editar um item não pede nada de novo ao TMDB e mantém os dois vínculos. Se o TMDB não responder ao salvar, o item entra só com o vínculo dele.
+- Mesmo código em qualquer fonte é repetido com certeza. O aviso de título igual só aparece quando nenhuma das fontes prova que são obras diferentes.
+- A busca espera 350 ms depois da última letra com o TMDB, e 150 ms com o catálogo.
+- Os arquivos de detalhes de itens excluídos somem na limpeza diária, junto com as capas.
+
+Conferido com o TMDB de mentira: busca primeiro no TMDB, reserva no catálogo com o aviso certo, filtro de ano, os dois vínculos, repetido vindo do
+catálogo e detalhes lidos sem internet, renovados aos 5 meses e apagados aos 6. São 308 testes de regras e 74 no navegador; um falha só pelo
+navegador de teste antigo. Não conferido: o TMDB de verdade, porque a chave não existe ainda.
+
 ### 6. Coleção (construída, à espera do uso de verdade)
 
 A busca pelo título e o filtro no endereço vieram na etapa 4C. Falta achar algo quando o título não vem à cabeça.
@@ -423,22 +482,165 @@ Conferido com 650 itens inventados: filtrar leva uns 15 ms e ordenar, uns 30 ms.
 regras e 65 no navegador. Neste computador, um dos 65 falha só porque o navegador de teste é antigo e escreve a moldura do foco em outra ordem. Não conferido: muitos itens
 com capas reais.
 
-### 7. Ficha do item
+### 7. Ficha do item (construída, à espera do uso de verdade)
 
-- Decidir se continua como painel lateral ou ganha página própria, com endereço que dá para enviar.
-- Rever o que aparece: sinopse, duração, plataformas, posição em cada tier list.
+**O que foi medido**, com 500 filmes e séries inventados, um comentário de 5 parágrafos e o item em 5 tier lists, na janela de 1440 por 900:
+
+- A ficha fica embaixo do painel de tier lists. Com 5 listas, ela começa abaixo do fim da tela.
+- A ficha tem 911 pixels de altura e fica presa ao rolar. O botão "Editar" nunca aparece, nem rolando a página.
+- Pelo teclado, do cartão escolhido até "Editar" são 496 Tabs, porque a ficha vem depois de todas as capas.
+- No celular, o foco fica no cartão quando a gaveta abre, e Esc não a fecha.
+- O que se sabe da obra é só título, tipo e ano. O catálogo tem duração, gêneros e o ano em que a série terminou, mas não guarda.
+
+**Página própria.** A ficha sai do lado da coleção e vira uma página, em `/item/12`. Cada capa da coleção, da busca do topo e da tela
+inicial leva até ela, e voltar traz a coleção no mesmo lugar, com os filtros. Resolve os quatro problemas de uma vez, e o espaço deixa a
+sinopse e o comentário inteiros. O painel e a gaveta deixam de existir.
+
+**No alto.** Capa, título, tipo, ano (de início e fim, nas séries), duração, nota, selo de 100%, "Editar" e o link para a obra no IMDb ou no
+IGDB. O fundo é a capa desfocada, como no destaque da tela inicial. O link "← Filmes e séries" ou "← Jogos" fica acima de tudo.
+
+**Sem nota.** A escala de 0 a 10 da tela inicial aparece na ficha. Os décimos continuam em "Editar".
+
+**Sobre a obra.** Duração e gêneros de filmes e séries vêm do catálogo, sem chave. A sinopse só aparece em português, pelo TMDB, e por isso
+pede a chave. Jogos mostram gêneros e plataformas do IGDB, sem sinopse, porque ela só existe em inglês. Gêneros são traduzidos pelo app.
+Item preenchido à mão explica que, para trazer esses dados, basta escolher o título na busca, em "Editar".
+
+**O que eu achei.** Comentário e data em que terminei, inteiros.
+
+**Nas tier lists.** O tier em cada lista, com link, e as listas em que o item poderia entrar mas ainda não foi classificado.
+
+**Custos.**
+
+- O catálogo muda de formato para guardar duração, gêneros e o fim das séries. Quem já tem um precisa baixar de novo, 770 MB.
+- Sinopse, gêneros e plataformas de fora não são guardados no banco: são pedidos ao abrir a ficha e lembrados só enquanto o app está aberto,
+  dentro do limite de 6 meses do TMDB.
+
+**Fica de fora.** Elenco, direção, nota do IMDb, onde assistir, trailer, ir para o item anterior ou o próximo, e sinopse em inglês.
+
+O banco da coleção não muda.
 
 Pronta quando: a ficha responde o que se quer saber sem abrir o formulário de edição.
 
-### 8. Tier lists
+**O que a construção definiu:**
 
-- Rever o arraste e os atalhos de teclado com listas grandes.
-- Renomear lista e mudar o que entra nela.
-- Não perder o nome digitado quando criar a lista falhar.
-- Classificar listas longas com conforto.
-- Exportar como imagem para compartilhar.
+- "← Filmes e séries" volta com os mesmos filtros, e a capa de onde se saiu fica à vista e com o foco. O botão de voltar do navegador também.
+- Excluir na ficha leva para a coleção, ainda com "Desfazer".
+- O título original aparece no alto quando é diferente do título.
+- O lado mostra só as tier lists que aceitam o item. Sem nenhuma, oferece criar uma.
+- A aba do navegador diz só "Ficha": com o título do item, a página esperaria o banco antes de aparecer.
+- Os links antigos, com `?item=` na coleção, levam até a capa do item.
+- O link para o IGDB vem do próprio IGDB, então só aparece com a credencial.
 
-Pronta quando: uma lista de 50 itens é montada do zero sem frustração.
+Conferido com 500 itens inventados, um comentário longo e 5 tier lists: "Editar" aparece sem rolar em 1440 e em 1024, e fica a 9 Tabs do começo da página, contra 496
+antes. As telas foram vistas em 1440, 1024 e 390, no escuro e no claro. São 299 testes de regras e 69 no navegador; um deles falha só pelo navegador de teste antigo,
+como na etapa 6. Não conferido: sinopse, gêneros e plataformas com as chaves de verdade, só com respostas simuladas, e o catálogo real no formato novo, só o de mentira.
+
+### 8. Tier lists (construída, à espera do uso de verdade)
+
+**O que foi medido**, com 650 itens inventados, uma lista de 150 jogos e outra de 351 filmes:
+
+- A velocidade não é problema. A lista de 351 abre em 0,4 segundo. Pelo teclado, 50 jogos foram classificados em 1,6 segundo, e a capa seguinte já
+  recebia o foco. No arraste com 150 capas, o quadro mais lento levou 74 ms.
+- No celular, a página rola 5.518 pixels para o lado. A fila, que não quebra linha, alarga a página inteira, e as linhas dos tiers são cortadas.
+- Para achar um item na fila de 150, só rolando.
+- A tela não diz quantos faltam classificar.
+- Se criar a lista falhar, aparece a tela de erro e o nome digitado se perde.
+- Nome e o que entra não mudam depois de criar a lista.
+
+**Celular.** A página fica na largura da tela. A fila continua presa embaixo e rola para o lado, sozinha.
+
+**Fila.** O título diz quantos faltam, e a linha da lista diz "10 de 30 classificados". Um campo procura na fila pelo título, e a ordem pode ser
+recentes, maior nota ou título. A maior nota primeiro ajuda a preencher do S para baixo.
+
+**Editar lista.** Um botão abre a janela de criar, já preenchida, para mudar o nome e o que entra. Quem sai da lista por causa do filtro guarda o lugar
+e volta para ele se o filtro voltar.
+
+**Criar que falha.** A janela fica aberta, com o nome e a escolha, e um aviso: "A lista não foi criada. Confira se o servidor do app está rodando e
+tente de novo."
+
+**Baixar imagem.** Um arquivo PNG com o nome da lista, os tiers com as capas e, embaixo, "Créditos Finais" e a data. A fila não entra. Capa sem imagem
+sai com a estampa do app. Feita no próprio navegador, sem programa novo.
+
+**Fica de fora.** Mudar nomes, cores ou quantidade dos tiers; duplicar lista; compartilhar por link; desfazer a exclusão da lista.
+
+O banco não muda: nome e o que entra já são colunas da lista, e as posições de quem sai pelo filtro já ficam guardadas.
+
+Pronta quando: uma lista de 50 itens é montada do zero sem frustração, no computador e no celular.
+
+**O que a construção definiu:**
+
+- A busca e a ordem só aparecem com dois ou mais itens na fila. Na ordem escolhida, a capa seguinte é a que recebe a vez depois de classificar.
+- A ordem da fila não fica guardada: volta para "Recentes" ao abrir a lista.
+- Salvar a classificação apagava o lugar de quem estava fora do filtro. Agora só mexe em quem está na tela.
+- "Baixar imagem" fica desligado com a lista vazia. Capas vindas direto de outro site, sem cópia neste computador, saem com a estampa, porque o navegador não
+  deixa misturá-las no arquivo.
+- A imagem é sempre escura, como o destaque da tela inicial.
+
+Conferido com listas de 150 jogos e de 351 filmes: no celular a página não rola mais para o lado, e a imagem de 52 capas sai em 0,4 segundo. São 302 testes de
+regras e 74 no navegador; um deles falha só pelo navegador de teste antigo, como nas etapas 6 e 7. Não conferido: arrastar com o dedo num celular de verdade.
+
+### 8B. Notas e platinados nos jogos (construída, à espera do uso de verdade)
+
+Pedida em 18/12/2026: em jogos, o principal é dar nota, mesmo sem ter terminado. Os platinados ganham uma parte própria. Filmes e séries não mudam.
+
+**Página Jogos.** Duas partes:
+
+- **Platinados**, no alto: uma fileira só de capas, com a nota e o total ao lado do título. Desliza quando não cabe. Com algum filtro ligado, ela some.
+  Sem nenhum platinado, diz como marcar.
+- **Todos os jogos**, embaixo: a grade de hoje com todos, inclusive os platinados, que levam o selo "Platina". Acaba o grupo "Outros jogos".
+
+Os botões passam a ser Tudo, Platinados e Sem platina. "Platinados" mostra todos eles em grade.
+
+**Platinar é o "100%" de hoje.** É a mesma marcação com outro nome, então o que já foi marcado continua valendo. Muda o nome no formulário ("Platinei este jogo"),
+no selo, na ficha, na tela inicial, no resumo da página e no filtro das tier lists ("Só jogos platinados").
+
+**Sem exigir que terminou.** Saem os textos que falam só de jogo terminado: "Dê nota ao primeiro jogo que você jogou". A data continua opcional e, em jogos,
+se chama "Terminei em, se terminou".
+
+**Celular.** O protótipo fez a página rolar 46 px para o lado por causa da fileira. Corrigido na construção, com um teste.
+
+**Fica de fora.** Situação do jogo (jogando, parei, quero jogar), data da platina separada da data em que terminou, e platina diferente de 100%.
+
+O banco da coleção não muda.
+
+Pronta quando: dá para adicionar um jogo só com a nota, sem nada na tela supor que ele foi terminado, e os platinados ficam à vista ao abrir Jogos.
+
+### 8C. Categorias da tier list (construída, à espera do uso de verdade)
+
+Pedida em 19/12/2026: trocar o S por "O melhor", ou por qualquer texto, e ter mais ou menos categorias. A etapa 8 tinha deixado isso de fora.
+
+**Cada lista tem as suas.** Mudar uma lista não muda as outras. Lista nova começa com S, A, B, C, D, E e F, e as que já existem continuam como estão.
+
+**Onde muda.** Em "Editar lista", uma parte nova, "Categorias, da melhor para a pior". Cada linha tem a cor, o nome, subir, descer e remover.
+Embaixo, "Adicionar categoria". Nada vale antes de "Salvar".
+
+- O nome tem até 40 letras e não pode ficar vazio.
+- São de 2 a 10 categorias.
+- Trocar o nome ou a ordem não tira nenhum item do lugar.
+- Ao remover uma categoria com itens, eles voltam para "Não classificados". A janela diz quantos antes de salvar.
+- A cor segue a ordem: a primeira é sempre vermelha, a segunda laranja, e assim por diante. Entram três cores novas, para a oitava, a nona e a décima.
+
+**No quadro.** A coluna dos nomes fica mais larga quando há um nome com mais de duas letras, e o texto quebra linha. Os botões de mover mostram o nome inteiro.
+
+**No teclado.** Os números de 1 a 9, e o 0 para a décima, classificam a capa em foco. A letra continua valendo quando o nome é uma letra só, como no S.
+
+**Nos outros lugares.** A ficha e a imagem para baixar mostram o nome. No cartão da lista, nome com mais de duas letras vira só a cor. Saem da tela os
+textos "do S ao F".
+
+**O banco muda.** Entra uma coluna nas listas, com as categorias de cada uma. O app já guarda uma cópia do banco antes de atualizar. As posições de hoje não mudam.
+
+**Fica de fora.** Escolher a cor, guardar um modelo de categorias para outras listas e mudar as categorias já na janela de criar.
+
+Pronta quando: dá para trocar o S por "O melhor", ficar com 5 categorias e voltar para 7, sem perder o lugar de quem está nas outras.
+
+**O que a construção definiu:**
+
+- Cada categoria tem um código que não muda. É ele que liga o item à categoria, então o nome e a ordem mudam à vontade.
+- Se uma categoria se chama "5", a tecla 5 é dela, qualquer que seja a posição.
+- Uma tela aberta antes de as categorias mudarem não salva por cima: aparece o aviso para recarregar.
+- O aviso de quantos itens voltam conta só os que estão à vista. Quem está fora do filtro também perde o lugar na categoria removida.
+- No celular, com mais de seis nomes compridos, os botões de mover rolam dentro do painel, para não cobrir o quadro.
+- O app atualizado enquanto está aberto atualiza também o banco, com uma cópia antes. Sem isso, as páginas davam erro até alguém reiniciar.
 
 ### 9. Steam e jogos 100%
 
@@ -498,6 +700,12 @@ Pronta quando: os dois tipos funcionam em todas as telas que já existem.
 | 16/12/2026 | Só entram no catálogo obras com 25 votos ou mais | Com 100, cairia quase à metade, mas sumiriam obras menos conhecidas, inclusive brasileiras |
 | 17/12/2026 | Repositório público no GitHub, com e-mail anônimo no histórico | Facilita compartilhar e usar em mais de um computador |
 | 17/12/2026 | Coleção em uma página só, sem carregar aos poucos | Com 500 itens ela responde em 0,4 segundo. Os filtros resolvem o tamanho |
+| 17/12/2026 | Ficha do item em página própria, e sinopse só em português | Ao lado da coleção, ela não cabia na tela nem era alcançável pelo teclado. A sinopse segue a preferência por textos em português |
+| 18/12/2026 | Com a chave, filmes e séries são buscados no TMDB; o catálogo fica de reserva | Capa, sinopse e gêneros em português, sem baixar 770 MB. O catálogo segue para quem não tem chave ou está sem internet |
+| 18/12/2026 | Detalhes da obra guardados ao adicionar, em arquivos renovados aos 5 meses | A ficha abre sem internet. Os termos do TMDB e do IGDB não deixam guardar por mais de 6 meses |
+| 18/12/2026 | Platinar e completar 100% são a mesma marcação, com o nome de platina | Um nome só na tela, sem mudar o banco. O que já estava marcado continua valendo |
+| 18/12/2026 | Em jogos, a nota não supõe que o jogo foi terminado | O principal é dar nota. A data em que terminou é opcional |
+| 19/12/2026 | Cada tier list tem as suas categorias, de 2 a 10, com nome livre | Cada comparação pede palavras próprias. Dez é o que cabe no teclado e em cores que se distinguem |
 | 16/12/2026 | Nome: Créditos Finais | O que aparece quando um filme, série ou jogo termina |
 
 ## Decisões em aberto
@@ -513,7 +721,7 @@ Next.js 16, React 19, TypeScript, Tailwind 4, SQLite com Drizzle e dnd-kit para 
 | `src/app/` | Páginas, estilos globais, ações que gravam no banco (`acoes.ts`) e as rotas de busca e de capas (`api/`) |
 | `src/components/` | Telas (topo, início, coleção, ficha, formulário, quadro) e as peças do sistema visual (`botao`, `campo`, `aviso`, `janela`, `capa`, `selo`) |
 | `src/app/globals.css` | As cores e medidas do sistema visual |
-| `src/lib/` | Regras (`dominio.ts`, `nota.ts`, `quadro.ts`, `repetidos.ts`), filtros e ordem da coleção (`filtros.ts`), buscas (`catalogo.ts`, `igdb.ts`, `tmdb.ts`) e capas (`capa-da-obra.ts`, `capas.ts`) |
+| `src/lib/` | Regras (`dominio.ts`, `nota.ts`, `quadro.ts`, `repetidos.ts`), filtros e ordem da coleção (`filtros.ts`), buscas (`catalogo.ts`, `igdb.ts`, `tmdb.ts`), o que se sabe da obra fora da coleção (`obra.ts`, guardado por `detalhes.ts`), a imagem da tier list (`imagem-da-lista.ts`) e capas (`capa-da-obra.ts`, `capas.ts`) |
 | `public/exemplos/` | Ilustrações dos itens de exemplo. O nome do arquivo sai do título (`ilustracoes.ts`) |
 | `src/db/` | Estrutura do banco (`schema.ts`) e leituras (`consultas.ts`) |
 | `drizzle/` | Migrações, aplicadas sozinhas quando o app abre |
@@ -604,3 +812,29 @@ Nada aqui está prometido. Entra em uma etapa só se for combinado.
   aprovação.
 - **17/12/2026.** Etapa 6 construída: filtros que se combinam, ordem guardada, barra à vista, aviso de nada encontrado e primeiro uso. O banco não mudou.
   Os testes acharam o leque de capas passando da janela em 1024, já corrigido.
+- **17/12/2026.** Desenho da etapa 7: ficha em página própria, com duração e gêneros do catálogo e sinopse em português. Medida a ficha de hoje com
+  um comentário longo e 5 tier lists, e à espera de aprovação.
+- **17/12/2026.** Etapa 7 construída: ficha em página própria, nota direto na ficha, duração e gêneros do catálogo, sinopse com a chave do TMDB e
+  dados de jogos com a credencial do IGDB. O banco da coleção não mudou; o catálogo mudou de formato e precisa ser baixado de novo.
+- **18/12/2026.** Desenho da etapa 8: fila com busca, ordem e contagem, editar lista, criar sem perder o nome, imagem para baixar e celular sem
+  rolar para o lado. Medido com listas de 150 e 351 itens, e à espera de aprovação.
+- **18/12/2026.** Etapa 8 construída: fila com busca, ordem e contagem, editar lista, criar sem perder o nome, imagem para baixar e celular sem
+  rolar para o lado. O banco não mudou. Os testes acharam a classificação apagando o lugar de quem estava fora do filtro, já corrigido.
+- **18/12/2026.** Desenho da etapa 5C: TMDB como busca principal de filmes e séries quando há chave, catálogo de reserva e detalhes da obra
+  guardados ao adicionar. O OMDb foi considerado e descartado como busca: responde só em inglês. Nada medido, porque a chave do TMDB ainda não existe.
+- **18/12/2026.** Etapa 5C construída: TMDB primeiro, catálogo de reserva com aviso, os dois vínculos e detalhes guardados em `data/detalhes/`.
+  O banco da coleção não mudou. Falta o teste com a chave de verdade.
+- **18/12/2026.** A janela de adicionar avisa quando o link da capa não abre uma imagem. Antes, o link de uma página era aceito sem explicação.
+- **18/12/2026.** Corrigido um erro 404 que aparecia às vezes ao excluir: era o navegador pedindo `/favicon.ico`, que agora entrega o ícone do app.
+- **18/12/2026.** Desenho da etapa 8B: em Jogos, a nota vem primeiro, sem supor que o jogo foi terminado, e os platinados ganham uma fileira própria.
+  Visto em um protótipo com 10 jogos, e à espera de aprovação.
+- **18/12/2026.** Etapa 8B construída: fileira de platinados no alto de Jogos, todos os jogos na grade, e os textos sem exigir que o jogo foi terminado.
+  O banco não mudou. A fileira alargava a página no celular; corrigido, e o teste de largura agora espera a fileira aparecer antes de medir.
+- **19/12/2026.** Quando a busca do alto não acha um título na coleção, ela oferece "Adicionar", que abre a janela com o título escrito e já procurado.
+  Vale para os três tipos em qualquer página. Ao fechar uma janela, o foco do teclado agora volta para onde estava; antes se perdia.
+- **19/12/2026.** Desenho da etapa 8C: cada tier list com as suas categorias, com nome livre e de 2 a 10. Visto em um protótipo com 5 categorias, em tela larga e
+  no celular, e à espera de aprovação.
+- **19/12/2026.** Etapa 8C construída: categorias com nome, ordem e quantidade livres em cada lista. O banco ganhou a coluna `categorias` em `listas`, e
+  uma cópia da coleção foi atualizada sem perder nada. Conferida em tela larga e em 390 px, com 7 e com 10 categorias.
+- **19/12/2026.** Com o app aberto durante a etapa 8C, as páginas deram erro e a coleção pareceu ter sumido. Nada se perdeu. Agora o app percebe que foi
+  atualizado e atualiza o banco sozinho, sem reiniciar.

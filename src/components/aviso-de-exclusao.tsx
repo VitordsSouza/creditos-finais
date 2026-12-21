@@ -8,11 +8,19 @@ import { mudarEndereco } from "@/lib/endereco";
 import { guardarExclusao, useExclusao } from "@/lib/exclusao";
 import { Botao } from "./botao";
 
-/** Oferece "Desfazer" depois de excluir um item, até ser fechado, outra exclusão ou outra página. */
+/**
+ * Oferece "Desfazer" depois de excluir um item, até ser fechado, outra exclusão ou outra página. Sair da
+ * ficha não conta: excluir lá leva para a coleção.
+ */
 export function AvisoDeExclusao() {
   const pagina = usePathname();
   const excluido = useExclusao();
-  useEffect(() => () => guardarExclusao(null), [pagina]);
+  useEffect(
+    () => () => {
+      if (!pagina.startsWith("/item/")) guardarExclusao(null);
+    },
+    [pagina],
+  );
   return excluido && <Desfazer key={excluido.item.id} excluido={excluido} />;
 }
 

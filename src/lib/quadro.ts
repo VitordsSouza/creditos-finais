@@ -1,22 +1,21 @@
-import { TIERS, type Posicoes, type Tier } from "./dominio";
+import type { Posicoes } from "./dominio";
 
-/** Uma faixa da tier list, ou a fila dos que ainda não foram classificados. */
-export type Area = Tier | "fila";
-export type Estado = Record<Area, number[]>;
+/** O código de uma categoria, ou "fila", a dos que ainda não foram classificados. */
+export type Area = string;
+export type Estado = Record<Area, number[]> & { fila: number[] };
 
-const AREAS: Area[] = [...TIERS, "fila"];
-
-export const ehArea = (id: unknown): id is Area => AREAS.includes(id as Area);
+/** Os itens têm número; as áreas, texto. */
+export const ehArea = (id: unknown): id is Area => typeof id === "string";
 
 /** Quem não está em nenhuma faixa vai para a fila. */
 export function montarEstado(posicoes: Posicoes, ids: number[]): Estado {
-  const usados = new Set(TIERS.flatMap((t) => posicoes[t]));
+  const usados = new Set(Object.values(posicoes).flat());
   return { ...posicoes, fila: ids.filter((id) => !usados.has(id)) };
 }
 
 /** Aceita o id de um item ou o da própria área. */
 export function areaDe(estado: Estado, id: unknown): Area | undefined {
-  return ehArea(id) ? id : AREAS.find((a) => estado[a].includes(id as number));
+  return ehArea(id) ? id : Object.keys(estado).find((a) => estado[a].includes(id as number));
 }
 
 /** Sem índice, entra no fim da área. */

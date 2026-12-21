@@ -31,19 +31,49 @@ export function trocouDeTitulo(antes: string, depois: string) {
   return depois.length <= 1 || (antes[0] !== depois[0] && antes.at(-1) !== depois.at(-1));
 }
 
-export const TIERS = ["S", "A", "B", "C", "D", "E", "F"] as const;
-export type Tier = (typeof TIERS)[number];
+/** Uma categoria de uma tier list. O código não muda nunca; o nome é o que a pessoa escreve. */
+export type Categoria = { codigo: string; nome: string };
 
-/** A ordem clássica das tier lists, em tons de tinta impressa. */
-export const COR_TIER: Record<Tier, string> = {
-  S: "#E2715F",
-  A: "#EBA158",
-  B: "#E8CE62",
-  C: "#8DB871",
-  D: "#74A9C4",
-  E: "#8A89C2",
-  F: "#C888B4",
-};
+/** Com que toda lista começa. */
+export const CATEGORIAS_INICIAIS: Categoria[] = ["S", "A", "B", "C", "D", "E", "F"].map(
+  (letra) => ({
+    codigo: letra,
+    nome: letra,
+  }),
+);
+
+/** A cor segue a ordem da categoria, da melhor para a pior, em tons de tinta impressa. */
+export const COR_DA_CATEGORIA = [
+  "#E2715F",
+  "#EBA158",
+  "#E8CE62",
+  "#8DB871",
+  "#74A9C4",
+  "#8A89C2",
+  "#C888B4",
+  "#7FBFB0",
+  "#B99A7E",
+  "#A8A8A2",
+];
+
+export const MINIMO_DE_CATEGORIAS = 2;
+export const MAXIMO_DE_CATEGORIAS = COR_DA_CATEGORIA.length;
+export const MAXIMO_DO_NOME = 40;
+
+/** Cabe no quadradinho, como o S clássico. */
+export const nomeCurto = (nome: string) => [...nome].length <= 2;
+
+/**
+ * A letra vale quando é o nome inteiro de uma categoria. Os números contam de cima para baixo, com o
+ * 0 na décima.
+ */
+export function categoriaDaTecla(categorias: Categoria[], tecla: string): Categoria | undefined {
+  const letra = tecla.toUpperCase();
+  return (
+    categorias.find((c) => c.nome.toUpperCase() === letra) ??
+    (/^\d$/.test(tecla) ? categorias[(Number(tecla) + 9) % 10] : undefined)
+  );
+}
 
 export const FILTROS = ["tudo", "filme", "serie", "jogo", "jogo100"] as const;
 export type Filtro = (typeof FILTROS)[number];
@@ -53,7 +83,7 @@ export const NOME_FILTRO: Record<Filtro, string> = {
   filme: "Só filmes",
   serie: "Só séries",
   jogo: "Só jogos",
-  jogo100: "Só jogos 100%",
+  jogo100: "Só jogos platinados",
 };
 
 /** As páginas da coleção. Cada tipo mora em uma só. */
@@ -74,9 +104,9 @@ export function secaoDoTipo(tipo: Tipo): Secao {
   return SECOES.find((s) => TIPOS_DA_SECAO[s].includes(tipo))!;
 }
 
-/** A página do item, já com a ficha dele aberta. */
-export function enderecoDoItem({ id, tipo }: { id: number; tipo: Tipo }) {
-  return `${ENDERECO_DA_SECAO[secaoDoTipo(tipo)]}?item=${id}` as const;
+/** A ficha do item, em página própria. */
+export function enderecoDoItem({ id }: { id: number }) {
+  return `/item/${id}` as const;
 }
 
 /** As tier lists que interessam a cada página. O primeiro filtro é o sugerido ao criar uma lista. */
@@ -93,13 +123,14 @@ export function resumoDaSecao(secao: Secao, itens: { completou100: boolean }[]) 
     return total === 1 ? "1 título guardado" : `${total} títulos guardados`;
   }
   if (total === 0) return "Nenhum jogo guardado";
-  const cem = itens.filter((i) => i.completou100).length;
+  const platinados = itens.filter((i) => i.completou100).length;
   const jogos = total === 1 ? "1 jogo" : `${total} jogos`;
-  if (cem === 0) return jogos;
-  return `${jogos}, ${cem} ${cem === 1 ? "completado" : "completados"} 100%`;
+  if (platinados === 0) return jogos;
+  return `${jogos}, ${platinados} ${platinados === 1 ? "platinado" : "platinados"}`;
 }
 
-export type Posicoes = Record<Tier, number[]>;
+/** Os itens de cada categoria, pelo código dela. */
+export type Posicoes = Record<string, number[]>;
 
 export function passaNoFiltro(item: { tipo: Tipo; completou100: boolean }, filtro: Filtro) {
   if (filtro === "tudo") return true;

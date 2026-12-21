@@ -5,8 +5,8 @@ import path from "node:path";
 
 const DIA = 24 * 60 * 60 * 1000;
 /** Os termos do TMDB não deixam guardar nada por mais de 6 meses; 180 dias é sempre menos que isso. */
-const RENOVAR_COM = 150 * DIA;
-const APAGAR_COM = 180 * DIA;
+export const RENOVAR_COM = 150 * DIA;
+export const APAGAR_COM = 180 * DIA;
 const TAMANHO_MAXIMO = 5 * 1024 * 1024;
 
 export type CapaGuardada = { imagem: Buffer; formato: string };
@@ -23,7 +23,7 @@ function descobrirFormato(b: Buffer) {
 }
 
 // O nome do arquivo sai do link, então trocar o link de um item já aponta para outra capa.
-const nomeDoArquivo = (url: string) => createHash("sha256").update(url).digest("hex");
+export const nomeDoArquivo = (url: string) => createHash("sha256").update(url).digest("hex");
 
 async function baixar(url: string, arquivo: string): Promise<CapaGuardada | null> {
   try {
@@ -105,9 +105,20 @@ export async function limparCapas(pasta: string, urlsEmUso: string[], agora = Da
 
 const global = globalThis as unknown as { __capasLimpasEm?: number };
 
-/** Chamada a cada visita à coleção; trabalha no máximo uma vez por dia. */
-export function limparCapasDoDia(pasta: string, urlsEmUso: string[]) {
+/**
+ * Chamada a cada visita à coleção; trabalha no máximo uma vez por dia. Limpa também os detalhes das obras, que
+ * seguem as mesmas idades.
+ */
+export function limparCapasDoDia(
+  pasta: string,
+  urlsEmUso: string[],
+  detalhes?: { pasta: string; emUso: string[] },
+) {
   if (Date.now() - (global.__capasLimpasEm ?? 0) < DIA) return;
   global.__capasLimpasEm = Date.now();
   void limparCapas(pasta, urlsEmUso).catch((erro) => console.error("Limpeza das capas:", erro));
+  if (detalhes)
+    void limparCapas(detalhes.pasta, detalhes.emUso).catch((erro) =>
+      console.error("Limpeza dos detalhes:", erro),
+    );
 }

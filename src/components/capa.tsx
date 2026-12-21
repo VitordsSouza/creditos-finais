@@ -90,7 +90,7 @@ export function Capa({
   /** Para capas pequenas: o título ocupa mais espaço. */
   compacta?: boolean;
   comNota?: boolean;
-  /** Mostra se o jogo foi completado. Não combina com comNota: os dois usam o mesmo canto. */
+  /** Mostra se o jogo foi platinado. Não combina com comNota: os dois usam o mesmo canto. */
   comSelo?: boolean;
 }) {
   const { imagem } = useImagem(item);
@@ -172,17 +172,14 @@ export function CapaEscolhivel({
   className = "rounded-canto",
   children,
 }: {
-  /** "computador": marcada só quando a ficha está ao lado, sem ninguém ter escolhido ainda. */
-  escolhida: boolean | "computador";
+  escolhida: boolean;
   className?: string;
   children: React.ReactNode;
 }) {
   return (
     <span
       className={`relative block transition-transform ${className} ${
-        escolhida === true
-          ? "marcada"
-          : `group-sobre:-translate-y-1 group-apertado:translate-y-0 ${escolhida ? "lg:marcada" : ""}`
+        escolhida === true ? "marcada" : "group-sobre:-translate-y-1 group-apertado:translate-y-0"
       }`}
     >
       {children}

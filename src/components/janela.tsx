@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { Botao } from "./botao";
 
 /** Modal nativo: prende o foco e fecha com Esc. Montar = abrir. */
@@ -15,7 +15,8 @@ export function Janela({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
 
-  useEffect(() => {
+  // Com useEffect, a janela já teria saído da página ao fechar, e o foco não voltaria a quem o tinha.
+  useLayoutEffect(() => {
     const janela = ref.current;
     janela?.showModal();
     // O autoFocus do React roda antes do showModal, com a janela ainda fechada.

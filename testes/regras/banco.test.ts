@@ -2,9 +2,10 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import Database from "better-sqlite3";
-import { afterEach, beforeEach, expect, test } from "vitest";
-import { abrirBanco } from "@/db";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { abrirBanco, getDb } from "@/db";
 import { itens } from "@/db/schema";
+import { CATEGORIAS_INICIAIS } from "@/lib/dominio";
 import { listar, restaurar } from "../../scripts/copias";
 
 let raiz: string, banco: string, pasta: string;
@@ -64,6 +65,8 @@ test("um banco antigo é atualizado sem perder nada, com uma cópia feita antes"
   expect(salvos[0].criadoEm.getTime()).toBeGreaterThanOrEqual(inicio);
   expect(salvos[0].alteradoEm).toEqual(salvos[0].criadoEm);
   expect(db.query.posicoes.findMany().sync()).toHaveLength(1);
+  // As listas que já existiam continuam com as sete categorias de sempre.
+  expect(db.query.listas.findFirst().sync()?.categorias).toEqual(CATEGORIAS_INICIAIS);
 
   const [copia] = listar(pasta);
   expect(copia.nome).toMatch(/^antes-de-atualizar-/);
@@ -80,6 +83,26 @@ test("abrir de novo, já atualizado, não cria outra cópia", () => {
   abrir();
   abrir();
   expect(listar(pasta)).toHaveLength(1);
+});
+
+test("o app atualizado enquanto está aberto atualiza também o banco, uma vez só", () => {
+  bancoAntigo(["Celeste"]);
+  vi.stubEnv("BANCO_ARQUIVO", banco);
+  // Como o app deixava o banco aberto antes da atualização.
+  const antiga = new Database(banco);
+  const global = globalThis as { __banco?: unknown; __versao?: number };
+  Object.assign(global, { __banco: { $client: antiga }, __versao: 0 });
+  try {
+    const db = getDb();
+    abertos.push(db.$client);
+    expect(db.query.listas.findFirst().sync()?.categorias).toEqual(CATEGORIAS_INICIAIS);
+    expect(antiga.open).toBe(false);
+    expect(getDb()).toBe(db);
+  } finally {
+    vi.unstubAllEnvs();
+    delete global.__banco;
+    delete global.__versao;
+  }
 });
 
 test("um banco antigo e vazio não gera cópia", () => {

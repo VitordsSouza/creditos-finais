@@ -5,6 +5,7 @@ import {
   darNota,
   guardarCapa,
   desfazerExclusao,
+  editarLista,
   excluirItem,
   excluirLista,
   removerExemplos,
@@ -14,6 +15,7 @@ import {
 import { buscarItens, buscarLista, buscarListas } from "@/db/consultas";
 import { getDb } from "@/db";
 import { itens, posicoes, vinculos } from "@/db/schema";
+import { CATEGORIAS_INICIAIS } from "@/lib/dominio";
 import { EXEMPLOS } from "@/lib/exemplos";
 import { ERRO_DA_NOTA } from "@/lib/nota";
 
@@ -213,6 +215,107 @@ test("quem deixa de passar no filtro some da lista, e volta para a mesma faixa",
   expect((await buscarLista(1))?.posicoes.A).toEqual([1]);
 });
 
+test("mexer na lista enquanto um item está fora não apaga o lugar dele", async () => {
+  await novo({ completou100: "on" });
+  await novo({ titulo: "Hades", completou100: "on" });
+  await expect(criarLista(dados({ nome: "100%", filtro: "jogo100" }))).rejects.toThrow();
+  await salvarPosicoes(1, { ...VAZIAS, A: [1], B: [2] });
+
+  await salvarItem(1, dados({ tipo: "jogo", titulo: "Celeste" }));
+  await salvarPosicoes(1, { ...VAZIAS, S: [2] });
+  await salvarItem(1, dados({ tipo: "jogo", titulo: "Celeste", completou100: "on" }));
+  expect((await buscarLista(1))?.posicoes).toMatchObject({ S: [2], A: [1], B: [] });
+});
+
+test("editar a lista muda nome e o que entra, e as posições voltam com o filtro", async () => {
+  await novo();
+  await novo({ tipo: "filme", titulo: "Duna" });
+  await expect(criarLista(dados({ nome: "Tudo", filtro: "tudo" }))).rejects.toThrow();
+  await salvarPosicoes(1, { ...VAZIAS, S: [2], C: [1] });
+
+  expect(
+    await editarLista(1, dados({ nome: "  Jogos ", filtro: "jogo" }), CATEGORIAS_INICIAIS),
+  ).toEqual({});
+  expect(await buscarLista(1)).toMatchObject({
+    lista: { nome: "Jogos", filtro: "jogo" },
+    posicoes: { S: [], C: [1] },
+  });
+  await editarLista(1, dados({ nome: "Tudo de novo", filtro: "tudo" }), CATEGORIAS_INICIAIS);
+  expect((await buscarLista(1))?.posicoes).toMatchObject({ S: [2], C: [1] });
+
+  expect(
+    await editarLista(1, dados({ nome: " ", filtro: "tudo" }), CATEGORIAS_INICIAIS),
+  ).toMatchObject({
+    campo: "nome",
+  });
+  expect(
+    await editarLista(1, dados({ nome: "X", filtro: "livro" }), CATEGORIAS_INICIAIS),
+  ).toMatchObject({
+    erro: "Escolha o que entra na lista.",
+  });
+  expect(
+    await editarLista(9, dados({ nome: "X", filtro: "tudo" }), CATEGORIAS_INICIAIS),
+  ).toMatchObject({
+    erro: expect.stringContaining("não existe mais"),
+  });
+});
+
+test("mudar o nome e a ordem das categorias não tira ninguém do lugar; remover, sim", async () => {
+  for (const titulo of ["Celeste", "Hades", "Doom"]) await novo({ titulo });
+  const campos = dados({ nome: "Jogos", filtro: "jogo" });
+  for (let i = 0; i < 2; i++) await expect(criarLista(campos)).rejects.toThrow();
+  for (const lista of [1, 2]) await salvarPosicoes(lista, { ...VAZIAS, S: [1], A: [2], B: [3] });
+
+  const novas = [
+    { codigo: "A", nome: "  Muito bom " },
+    { codigo: "S", nome: "O melhor" },
+    { nome: "Nunca mais" },
+    // Um código repetido ou inventado não pode juntar duas categorias.
+    { codigo: "S", nome: "Cópia" },
+  ];
+  expect(await editarLista(1, campos, novas)).toEqual({});
+  const { lista, posicoes: lugares } = (await buscarLista(1))!;
+  expect(lista.categorias.map((c) => c.nome)).toEqual([
+    "Muito bom",
+    "O melhor",
+    "Nunca mais",
+    "Cópia",
+  ]);
+  const codigos = lista.categorias.map((c) => c.codigo);
+  expect(codigos.slice(0, 2)).toEqual(["A", "S"]);
+  expect(new Set(codigos).size).toBe(4);
+  expect(Object.values(lugares)).toEqual([[2], [1], [], []]);
+  expect((await buscarListas()).find((l) => l.id === 1)?.porTier).toMatchObject({
+    A: [{ id: 2 }],
+    S: [{ id: 1 }],
+  });
+  // Só a lista editada muda.
+  expect((await buscarLista(2))?.posicoes).toMatchObject({ S: [1], A: [2], B: [3] });
+
+  // Uma tela aberta antes da mudança é recusada, e nada se perde.
+  await expect(salvarPosicoes(1, { ...VAZIAS, S: [3] })).rejects.toThrow("mudaram");
+  expect(Object.values((await buscarLista(1))!.posicoes)).toEqual([[2], [1], [], []]);
+});
+
+test("as categorias vão de 2 a 10, cada uma com um nome de até 40 letras", async () => {
+  const campos = dados({ nome: "Jogos", filtro: "jogo" });
+  await expect(criarLista(campos)).rejects.toThrow();
+  const com = (...nomes: string[]) =>
+    editarLista(
+      1,
+      campos,
+      nomes.map((nome) => ({ nome })),
+    );
+  const quantidade = { erro: "Use de 2 a 10 categorias." };
+  expect(await com("Só uma")).toEqual(quantidade);
+  expect(await com(..."abcdefghijk")).toEqual(quantidade);
+  expect(await com("Bom", " ")).toEqual({ erro: expect.stringContaining("precisa de um nome") });
+  expect(await com("Bom", "x".repeat(41))).toEqual({ erro: expect.stringContaining("até 40") });
+  expect((await buscarLista(1))?.lista.categorias).toEqual(CATEGORIAS_INICIAIS);
+  expect(await com("Bom", "x".repeat(40))).toEqual({});
+  expect(await com(..."abcdefghij")).toEqual({});
+});
+
 test("excluir um item tira das listas; excluir a lista mantém os itens", async () => {
   await novo();
   await novo({ titulo: "Hades" });
@@ -267,6 +370,41 @@ test("o mesmo filme do TMDB não entra duas vezes, nem insistindo", async () => 
   expect(await salvarItem(null, outroTitulo)).toEqual(recusa);
   expect(await salvarItem(null, outroTitulo, { mesmoAssim: true })).toEqual(recusa);
   expect(await buscarItens()).toHaveLength(1);
+});
+
+test("um filme do TMDB guarda também o código do IMDb, e o mesmo filme do catálogo é repetido", async () => {
+  vi.stubEnv("TMDB_TOKEN", "a.b.c");
+  const rede = vi.fn<typeof fetch>();
+  vi.stubGlobal("fetch", rede);
+  rede.mockResolvedValueOnce(
+    Response.json({ title: "Clube da Luta", runtime: 139, external_ids: { imdb_id: "tt0137523" } }),
+  );
+  expect(await novo(FILME_550)).toEqual(SALVO);
+  const ligados = [
+    { fonte: "tmdb", codigo: "movie/550" },
+    { fonte: "imdb", codigo: "filme/tt0137523" },
+  ];
+  expect((await buscarItens())[0].vinculos).toEqual(expect.arrayContaining(ligados));
+
+  const doCatalogo = {
+    tipo: "filme",
+    titulo: "Fight Club",
+    fonte: "imdb",
+    codigo: "filme/tt0137523",
+  };
+  expect(await novo(doCatalogo)).toEqual({ erro: "Clube da Luta já está na sua coleção." });
+
+  // Editar não pergunta de novo nem perde o vínculo que veio junto.
+  expect(await salvarItem(1, dados({ ...FILME_550, nota: "9" }))).toEqual(SALVO);
+  expect((await buscarItens())[0].vinculos).toHaveLength(2);
+  expect(rede).toHaveBeenCalledTimes(1);
+
+  // Com o TMDB fora do ar, o item entra só com o vínculo dele.
+  rede.mockRejectedValueOnce(new TypeError("sem internet"));
+  expect(
+    await novo({ tipo: "filme", titulo: "Duna", fonte: "tmdb", codigo: "movie/438631" }),
+  ).toEqual(SALVO);
+  expect((await buscarItens()).find((i) => i.titulo === "Duna")?.vinculos).toHaveLength(1);
 });
 
 test("só o título igual pede confirmação", async () => {

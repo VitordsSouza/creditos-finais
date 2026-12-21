@@ -11,7 +11,8 @@ export type Achado = {
   miniatura: string | null;
 };
 
-export type RespostaBusca = { resultados: Achado[] } | { erro: string };
+/** "aviso" explica de onde vieram os resultados quando não foi da fonte de sempre. */
+export type RespostaBusca = { resultados: Achado[]; aviso?: string } | { erro: string };
 
 export type SituacaoDoCatalogo = {
   /** "quando" é a data dos dados do IMDb, não a do download. */
@@ -21,6 +22,8 @@ export type SituacaoDoCatalogo = {
   erro: string | null;
   /** Sem catálogo e sem a chave do TMDB, não há onde procurar filmes e séries. */
   semBusca: boolean;
+  /** Com a chave, filmes e séries são buscados no TMDB, e o catálogo fica de reserva. */
+  comTmdb: boolean;
 };
 
 /** Erro cuja mensagem pode ir direto para a tela. */

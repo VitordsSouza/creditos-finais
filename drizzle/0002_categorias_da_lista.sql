@@ -1,0 +1,1 @@
+ALTER TABLE `listas` ADD `categorias` text DEFAULT '[{"codigo":"S","nome":"S"},{"codigo":"A","nome":"A"},{"codigo":"B","nome":"B"},{"codigo":"C","nome":"C"},{"codigo":"D","nome":"D"},{"codigo":"E","nome":"E"},{"codigo":"F","nome":"F"}]' NOT NULL;

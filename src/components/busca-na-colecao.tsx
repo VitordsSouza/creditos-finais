@@ -6,6 +6,8 @@ import { useRef, useState } from "react";
 import type { Item } from "@/db/schema";
 import { enderecoDoItem, formatarNota, NOME_TIPO } from "@/lib/dominio";
 import { simplificar } from "@/lib/repetidos";
+import { pedirAdicionar } from "@/lib/pedido-de-adicionar";
+import { Botao } from "./botao";
 import { CampoDeBusca } from "./campo";
 import { Capa } from "./capa";
 
@@ -27,13 +29,20 @@ export function BuscaNaColecao({ itens }: { itens: Item[] }) {
     setAberta(false);
   }
 
+  function adicionar() {
+    // Ao fechar, a janela devolve o foco a quem o tinha, e o botão já terá sumido.
+    caixa.current?.querySelector("input")?.focus();
+    limpar();
+    pedirAdicionar(texto.trim());
+  }
+
   function aoTeclar(e: React.KeyboardEvent) {
     if (e.key === "Escape") {
       caixa.current?.querySelector("input")?.focus();
       return limpar();
     }
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-    const paradas = [...caixa.current!.querySelectorAll<HTMLElement>("input, a")];
+    const paradas = [...caixa.current!.querySelectorAll<HTMLElement>("input, a, button")];
     const passo = e.key === "ArrowDown" ? 1 : -1;
     const atual = paradas.indexOf(document.activeElement as HTMLElement);
     paradas[(atual + passo + paradas.length) % paradas.length].focus();
@@ -95,6 +104,13 @@ export function BuscaNaColecao({ itens }: { itens: Item[] }) {
               : achados.length > MAXIMO &&
                 `Mais ${achados.length - MAXIMO}. Escreva mais do título.`}
           </p>
+          {achados.length === 0 && (
+            <div className="px-3 pb-3">
+              <Botao onClick={adicionar} className="max-w-full">
+                <span className="truncate">Adicionar “{texto.trim()}”</span>
+              </Botao>
+            </div>
+          )}
         </div>
       )}
     </search>

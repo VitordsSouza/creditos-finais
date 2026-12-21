@@ -9,11 +9,11 @@ import { Janela } from "@/components/janela";
 import { MiniaturaDaLista } from "@/components/miniatura-da-lista";
 import { BotaoTier, Nota, Selo100, SeloTier } from "@/components/selo";
 import type { ResumoLista } from "@/db/consultas";
-import { TIERS, type Tipo } from "@/lib/dominio";
+import { CATEGORIAS_INICIAIS, COR_DA_CATEGORIA, type Tipo } from "@/lib/dominio";
 
 const LETRAS = [
   ["Destaque, 36", "titulo text-faixa", "Breaking Bad"],
-  ["Título, 24", "titulo text-titulo", "Jogos que fiz 100%"],
+  ["Título, 24", "titulo text-titulo", "Jogos que platinei"],
   ["Subtítulo, 18", "titulo text-subtitulo", "Duna: Parte 2"],
   ["Campo, 16", "text-entrada", "O que se escreve no formulário"],
   ["Texto, 14", "text-corpo", "Texto corrido e botões"],
@@ -63,6 +63,7 @@ const LISTA: ResumoLista = {
   id: 0,
   nome: "Tudo que terminei",
   filtro: "tudo",
+  categorias: CATEGORIAS_INICIAIS,
   total: 4,
   porTier: {
     S: [CELESTE],
@@ -245,20 +246,26 @@ export function Vitrine() {
           </div>
           <Selo100 />
           <p className="text-detalhe text-suave">
-            Na tier list, com a nota, e o selo de jogo 100%.
+            Na tier list, com a nota, e o selo de jogo platinado.
           </p>
         </div>
       </Parte>
 
       <Parte nome="Tiers">
         <div className="grid grid-cols-7 gap-1">
-          {TIERS.map((t, i) => (
-            <BotaoTier key={t} tier={t} ligado={t === "S"} data-estado={ESTADOS[i]?.[1]} />
+          {CATEGORIAS_INICIAIS.map(({ codigo, nome }, i) => (
+            <BotaoTier
+              key={codigo}
+              nome={nome}
+              cor={COR_DA_CATEGORIA[i]}
+              ligado={i === 0}
+              data-estado={ESTADOS[i]?.[1]}
+            />
           ))}
         </div>
         <p className="mt-3 flex items-center gap-2">
-          <SeloTier tier="A" tamanho="pequeno" /> S está escolhido; A, com o mouse em cima; B,
-          apertado; C, no teclado.
+          <SeloTier nome="A" cor={COR_DA_CATEGORIA[1]} tamanho="pequeno" /> S está escolhido; A, com
+          o mouse em cima; B, apertado; C, no teclado.
         </p>
         <MiniaturaDaLista lista={LISTA} />
       </Parte>

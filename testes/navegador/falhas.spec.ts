@@ -29,7 +29,7 @@ test.describe("quando algo falha", () => {
     await page.getByRole("button", { name: "Tentar de novo" }).click();
     await expect(
       page.getByRole("heading", {
-        name: "Guarde o primeiro filme, série ou jogo que você terminou",
+        name: "Guarde o primeiro filme, série ou jogo",
       }),
     ).toBeVisible();
   });

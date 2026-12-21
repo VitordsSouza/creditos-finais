@@ -15,7 +15,7 @@ const franklin = Libre_Franklin({
 
 export const metadata: Metadata = {
   title: { default: "Créditos Finais", template: "%s | Créditos Finais" },
-  description: "Notas e tier lists dos filmes, séries e jogos que você terminou.",
+  description: "Notas e tier lists dos seus filmes, séries e jogos.",
 };
 
 // Aplica o modo salvo antes da primeira pintura, para a tela não piscar.

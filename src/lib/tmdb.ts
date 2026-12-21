@@ -30,10 +30,15 @@ export async function pedirAoTmdb(caminho: string, parametros: Record<string, st
   });
 }
 
+/** Ano no fim do texto vira filtro, como no catálogo: "duna 1984". */
+const PARAMETRO_DO_ANO = { filme: "primary_release_year", serie: "first_air_date_year" } as const;
+
 export async function buscarNoTmdb(tipo: TipoTmdb, texto: string): Promise<Achado[]> {
+  const [, nome, ano] = /^(.*\S)\s+((?:18|19|20)\d\d)$/.exec(texto) ?? [null, texto, null];
   const resposta = await pedirAoTmdb(`/search/${CAMINHO[tipo]}`, {
-    query: texto,
+    query: nome,
     include_adult: "false",
+    ...(ano && { [PARAMETRO_DO_ANO[tipo]]: ano }),
   });
   if (resposta.status === 401) {
     throw new ErroDeBusca("O TMDB recusou a chave. Confira o TMDB_TOKEN no arquivo .env.local.");

@@ -49,7 +49,12 @@ export function Entrada({
   nota = false,
   emGrade = nota,
   ...resto
-}: Comum & { nota?: boolean; emGrade?: boolean } & Omit<ComponentProps<"input">, "className">) {
+}: Partial<Comum> & { nota?: boolean; emGrade?: boolean } & Omit<
+    ComponentProps<"input">,
+    "className"
+  >) {
+  // Sem rótulo à vista, o nome vem do aria-label, como na Selecao.
+  if (!rotulo) return <input className={`${CAIXA} text-corpo`} {...resto} />;
   return (
     <ComRotulo rotulo={rotulo} erro={erro} emGrade={emGrade}>
       {(ligar) => (

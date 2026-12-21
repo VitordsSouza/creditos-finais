@@ -7,11 +7,22 @@ import { buscarNoTmdb, temTmdb } from "@/lib/tmdb";
 
 const responder = (corpo: RespostaBusca, status = 200) => Response.json(corpo, { status });
 
-async function buscar(tipo: Tipo, texto: string) {
-  if (tipo === "jogo") return buscarNoIgdb(texto);
+async function buscar(tipo: Tipo, texto: string): Promise<RespostaBusca> {
+  if (tipo === "jogo") return { resultados: await buscarNoIgdb(texto) };
+  // Com a chave, o TMDB vem primeiro: capa, sinopse e gêneros em português. O catálogo é a reserva.
+  if (temTmdb()) {
+    try {
+      return { resultados: await buscarNoTmdb(tipo, texto) };
+    } catch (e) {
+      const reserva = e instanceof ErroDeBusca && buscarNoCatalogo(tipo, texto);
+      if (!reserva) throw e;
+      // "O TMDB não respondeu." ou "O TMDB recusou a chave.", sem o resto da frase.
+      const motivo = e.message.split(".")[0];
+      return { resultados: reserva, aviso: `${motivo}. Resultados do catálogo deste computador.` };
+    }
+  }
   const doCatalogo = buscarNoCatalogo(tipo, texto);
-  if (doCatalogo) return doCatalogo;
-  if (temTmdb()) return buscarNoTmdb(tipo, texto);
+  if (doCatalogo) return { resultados: doCatalogo };
   throw new ErroDeBusca("A busca precisa do catálogo. Sem ele, dá para preencher à mão.");
 }
 
@@ -24,7 +35,7 @@ export async function GET(pedido: NextRequest) {
   }
 
   try {
-    return responder({ resultados: await buscar(tipo, texto) });
+    return responder(await buscar(tipo, texto));
   } catch (e) {
     if (e instanceof ErroDeBusca) return responder({ erro: e.message }, 502);
     throw e;

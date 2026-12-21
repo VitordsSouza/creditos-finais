@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import { capas, expect, guardar, noBanco, test } from "./base";
+import { expect, noBanco, test } from "./base";
 
 /** Contraste entre duas cores do sistema, medido como a tela realmente as pinta. */
 const contraste = (page: Page, a: string, b: string) =>
@@ -113,19 +113,6 @@ test("uma lista sem nome pede o nome, e o campo recebe o foco", async ({ page })
   await page.getByRole("button", { name: "Criar tier list" }).click();
   await expect(page.getByRole("dialog").getByRole("alert")).toHaveText("Dê um nome para a lista.");
   await expect(page.getByLabel("Nome")).toBeFocused();
-});
-
-test("a capa escolhida ganha a moldura forte, e só ela", async ({ page }) => {
-  guardar({ titulo: "Celeste" });
-  guardar({ titulo: "Hades" });
-  await page.goto("/jogos");
-  const moldura = (titulo: string) =>
-    estilo(capas(page).filter({ hasText: titulo }).locator("> span").first(), "box-shadow");
-  // Sem escolha, a marcada é a que está na ficha: a primeira da grade.
-  expect(await moldura("Hades")).toContain("4px");
-  await capas(page).filter({ hasText: "Celeste" }).click();
-  expect(await moldura("Celeste")).toContain("4px");
-  expect(await moldura("Hades")).toBe("none");
 });
 
 test.describe("página interna do sistema", () => {

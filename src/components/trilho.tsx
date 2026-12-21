@@ -36,8 +36,9 @@ export function Trilho({ nome, children }: { nome: string; children: React.React
 
   return (
     <div className="relative">
-      {/* A folga de 4 deixa o contorno do foco aparecer inteiro. */}
-      <ul ref={trilho} className="trilho -m-1 scroll-px-1 gap-4 p-1">
+      {/* A folga de 4 deixa o contorno do foco aparecer inteiro. O "relative" faz a fileira recortar
+          também os textos só para leitor de tela, que senão alargam a página. */}
+      <ul ref={trilho} className="relative trilho -m-1 scroll-px-1 gap-4 p-1">
         {children}
       </ul>
       {falta.antes && (

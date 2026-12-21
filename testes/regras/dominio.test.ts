@@ -1,7 +1,8 @@
 import { expect, test } from "vitest";
 import {
+  categoriaDaTecla,
+  CATEGORIAS_INICIAIS,
   FILTROS,
-  enderecoDoItem,
   FILTROS_DA_SECAO,
   formatarNota,
   passaNoFiltro,
@@ -21,6 +22,23 @@ test("formata a nota em português, com uma casa", () => {
 test("nota zero é diferente de sem nota", () => {
   expect(formatarNota(0)).toBe("0,0");
   expect(formatarNota(null)).toBe("–");
+});
+
+test("a tecla acha a categoria pela letra ou pelo número, contando de cima", () => {
+  const nomeDe = (nomes: string[], tecla: string) =>
+    categoriaDaTecla(
+      nomes.map((nome) => ({ codigo: nome, nome })),
+      tecla,
+    )?.nome;
+  expect(categoriaDaTecla(CATEGORIAS_INICIAIS, "s")?.codigo).toBe("S");
+  expect(categoriaDaTecla(CATEGORIAS_INICIAIS, "2")?.codigo).toBe("A");
+  expect(categoriaDaTecla(CATEGORIAS_INICIAIS, "9")).toBeUndefined();
+  expect(categoriaDaTecla(CATEGORIAS_INICIAIS, "Enter")).toBeUndefined();
+  expect(nomeDe(["O melhor", "Bom"], "1")).toBe("O melhor");
+  expect(nomeDe(["O melhor", "Bom"], "b")).toBeUndefined();
+  expect(nomeDe([..."abcdefghij"], "0")).toBe("j");
+  // O nome vem antes da posição: em uma lista de 5 a 1, a tecla 5 é a categoria "5".
+  expect(nomeDe([..."54321"], "5")).toBe("5");
 });
 
 test("cada filtro deixa passar só o que promete", () => {
@@ -55,14 +73,6 @@ test("cada tipo mora em uma página só, e nenhum fica de fora", () => {
   expect(SECOES.flatMap((s) => TIPOS_DA_SECAO[s]).sort()).toEqual([...TIPOS].sort());
 });
 
-test("o endereço de um item é a página do seu tipo, com a ficha aberta", () => {
-  expect(TIPOS.map((tipo) => enderecoDoItem({ id: 7, tipo }))).toEqual([
-    "/filmes-e-series?item=7",
-    "/filmes-e-series?item=7",
-    "/jogos?item=7",
-  ]);
-});
-
 test("cada página mostra as listas que podem receber os seus itens, e só elas", () => {
   for (const secao of SECOES) {
     const itens = TIPOS_DA_SECAO[secao].flatMap((tipo) => [
@@ -84,6 +94,6 @@ test("o resumo da página conta em português", () => {
   ]);
   expect(resumoDaSecao("jogos", itens(0))).toBe("Nenhum jogo guardado");
   expect(resumoDaSecao("jogos", itens(1))).toBe("1 jogo");
-  expect(resumoDaSecao("jogos", itens(2, 1))).toBe("2 jogos, 1 completado 100%");
-  expect(resumoDaSecao("jogos", itens(5, 3))).toBe("5 jogos, 3 completados 100%");
+  expect(resumoDaSecao("jogos", itens(2, 1))).toBe("2 jogos, 1 platinado");
+  expect(resumoDaSecao("jogos", itens(5, 3))).toBe("5 jogos, 3 platinados");
 });

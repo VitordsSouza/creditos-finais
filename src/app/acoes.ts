@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, notInArray } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db";
@@ -9,11 +9,15 @@ import { itens, listas, posicoes, vinculos, type Item } from "@/db/schema";
 import { montarCatalogo } from "@/lib/catalogo";
 import {
   FILTROS,
-  TIERS,
+  MAXIMO_DE_CATEGORIAS,
+  MAXIMO_DO_NOME,
+  MINIMO_DE_CATEGORIAS,
   TIPOS,
   TIPOS_DA_SECAO,
   notaValida,
+  passaNoFiltro,
   vinculoServe,
+  type Categoria,
   type Filtro,
   type Posicoes,
   type Secao,
@@ -22,6 +26,7 @@ import {
 } from "@/lib/dominio";
 import { EXEMPLOS } from "@/lib/exemplos";
 import { ERRO_DA_NOTA, lerNota } from "@/lib/nota";
+import { detalharNoTmdb, guardarObra } from "@/lib/obra";
 import { acharRepetido } from "@/lib/repetidos";
 
 /** "campo" é o nome do campo a corrigir, quando o problema é de um só. "id" é o item salvo. */
@@ -73,8 +78,25 @@ export async function salvarItem(
   };
   const vinculo = vinculoServe(tipo, origem) ? (origem as Vinculo) : null;
 
+  // O vínculo que o item já tinha continua como está, com os que vieram junto. Um novo do TMDB traz o do IMDb.
+  const atuais =
+    id === null ? [] : getDb().select().from(vinculos).where(eq(vinculos.itemId, id)).all();
+  const mesmo = (v: Vinculo) => (w: Vinculo) => v.fonte === w.fonte && v.codigo === w.codigo;
+  const mantido = vinculo !== null && atuais.some(mesmo(vinculo));
+  const doTmdb =
+    !mantido && vinculo?.fonte === "tmdb" ? await detalharNoTmdb(vinculo.codigo) : null;
+  const ligados: Vinculo[] = mantido
+    ? atuais.filter((v) => vinculoServe(tipo, v))
+    : [vinculo, doTmdb?.imdb].filter((v): v is Vinculo => !!v);
+
   const resultado = getDb().transaction((tx): Resultado => {
-    const repetido = acharRepetido({ id, ...valores, vinculo }, lerColecao(tx));
+    const colecao = lerColecao(tx);
+    // Mesmo código em qualquer fonte é certeza. Só o título é aviso quando todas as fontes concordam.
+    const achados = (ligados.length ? ligados : [null]).map((v) =>
+      acharRepetido({ id, ...valores, vinculo: v }, colecao),
+    );
+    const repetido =
+      achados.find((r) => r?.certeza) ?? (achados.every(Boolean) ? achados[0] : null);
     if (repetido && (repetido.certeza || !mesmoAssim)) {
       return { erro: `${repetido.item.titulo} já está na sua coleção.` };
     }
@@ -97,12 +119,14 @@ export async function salvarItem(
     tx.delete(vinculos)
       .where(and(eq(vinculos.itemId, id), inArray(vinculos.fonte, trocaveis)))
       .run();
-    if (vinculo)
+    if (ligados.length)
       tx.insert(vinculos)
-        .values({ itemId: id, ...vinculo })
+        .values(ligados.map((v) => ({ itemId: id!, fonte: v.fonte, codigo: v.codigo })))
         .run();
     return { id };
   });
+
+  if (resultado.id && !mantido) guardarObra(ligados, doTmdb?.obra);
 
   // Também na recusa: se o item entrou por outra aba, a tela passa a conhecê-lo e mostra o aviso.
   refresh();
@@ -203,14 +227,61 @@ export async function removerExemplos(secao: Secao) {
   refresh();
 }
 
-export async function criarLista(dados: FormData): Promise<Resultado> {
+function lerLista(dados: FormData) {
   const nome = texto(dados, "nome");
   const filtro = texto(dados, "filtro") as Filtro | null;
-  if (!nome) return { erro: "Dê um nome para a lista.", campo: "nome" };
-  if (!filtro || !FILTROS.includes(filtro)) return { erro: "Escolha o que entra na lista." };
+  if (!nome) return { erro: "Dê um nome para a lista.", campo: "nome" } as const;
+  if (!filtro || !FILTROS.includes(filtro))
+    return { erro: "Escolha o que entra na lista." } as const;
+  return { nome, filtro };
+}
 
-  const { id } = getDb().insert(listas).values({ nome, filtro }).returning().get();
+export async function criarLista(dados: FormData): Promise<Resultado> {
+  const lida = lerLista(dados);
+  if ("erro" in lida) return lida;
+  const { id } = getDb().insert(listas).values(lida).returning().get();
   redirect(`/tier-lists/${id}`);
+}
+
+/**
+ * Muda nome, o que entra e as categorias. Quem sai pelo filtro guarda o lugar, para quando voltar.
+ * Quem estava em uma categoria removida volta a não ter lugar. Categoria nova chega sem código.
+ */
+export async function editarLista(
+  id: number,
+  dados: FormData,
+  novas: (Pick<Categoria, "nome"> & Partial<Categoria>)[],
+): Promise<Resultado> {
+  const lida = lerLista(dados);
+  if ("erro" in lida) return lida;
+  if (novas.length < MINIMO_DE_CATEGORIAS || novas.length > MAXIMO_DE_CATEGORIAS) {
+    return { erro: `Use de ${MINIMO_DE_CATEGORIAS} a ${MAXIMO_DE_CATEGORIAS} categorias.` };
+  }
+  if (novas.some(({ nome }) => !nome.trim() || nome.trim().length > MAXIMO_DO_NOME)) {
+    return { erro: `Cada categoria precisa de um nome, com até ${MAXIMO_DO_NOME} letras.` };
+  }
+
+  const existe = getDb().transaction((tx) => {
+    const atual = tx.select().from(listas).where(eq(listas.id, id)).get();
+    if (!atual) return false;
+    const codigos = new Set(atual.categorias.map((c) => c.codigo));
+    const categorias = novas.map(({ codigo, nome }) => ({
+      // Sair do conjunto impede que duas categorias fiquem com o mesmo código.
+      codigo: codigo && codigos.delete(codigo) ? codigo : crypto.randomUUID(),
+      nome: nome.trim(),
+    }));
+    tx.update(listas)
+      .set({ ...lida, categorias })
+      .where(eq(listas.id, id))
+      .run();
+    const ficam = categorias.map((c) => c.codigo);
+    tx.delete(posicoes)
+      .where(and(eq(posicoes.listaId, id), notInArray(posicoes.tier, ficam)))
+      .run();
+    return true;
+  });
+  refresh();
+  return existe ? {} : { erro: "Esta lista não existe mais. Ela pode ter sido excluída." };
 }
 
 export async function excluirLista(id: number) {
@@ -218,13 +289,35 @@ export async function excluirLista(id: number) {
   redirect("/tier-lists");
 }
 
-/** Substitui a classificação inteira da lista pela que está na tela. */
+/**
+ * Substitui a classificação da lista pela que está na tela. Quem está fora do filtro não aparece na tela,
+ * então guarda o lugar que tinha.
+ */
 export async function salvarPosicoes(listaId: number, novas: Posicoes) {
-  const linhas = TIERS.flatMap((tier) =>
-    novas[tier].map((itemId, ordem) => ({ listaId, itemId, tier, ordem })),
+  const linhas = Object.entries(novas).flatMap(([tier, ids]) =>
+    ids.map((itemId, ordem) => ({ listaId, itemId, tier, ordem })),
   );
   getDb().transaction((tx) => {
-    tx.delete(posicoes).where(eq(posicoes.listaId, listaId)).run();
+    const lista = tx.select().from(listas).where(eq(listas.id, listaId)).get();
+    if (!lista) return;
+    // Uma tela aberta antes de as categorias mudarem apagaria lugares sem querer.
+    if (
+      lista.categorias
+        .map((c) => c.codigo)
+        .sort()
+        .join() !== Object.keys(novas).sort().join()
+    ) {
+      throw new Error("As categorias desta lista mudaram.");
+    }
+    const dentro = tx
+      .select()
+      .from(itens)
+      .all()
+      .filter((i) => passaNoFiltro(i, lista.filtro) || linhas.some((l) => l.itemId === i.id))
+      .map((i) => i.id);
+    tx.delete(posicoes)
+      .where(and(eq(posicoes.listaId, listaId), inArray(posicoes.itemId, dentro)))
+      .run();
     if (linhas.length) tx.insert(posicoes).values(linhas).run();
   });
 }

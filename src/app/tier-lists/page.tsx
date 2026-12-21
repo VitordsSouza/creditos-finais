@@ -24,13 +24,13 @@ async function Conteudo() {
         {listas.length === 0
           ? "Nenhuma lista criada"
           : listas.length === 1
-            ? "1 lista, do S ao F"
-            : `${listas.length} listas, do S ao F`}
+            ? "1 lista"
+            : `${listas.length} listas`}
       </Cabecalho>
       <main className="pagina pt-4 pb-12">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
           <p className="text-suave">
-            Compare itens entre si, do S ao F. A posição aqui não muda as notas.
+            Compare itens entre si, do melhor ao pior. A posição aqui não muda as notas.
           </p>
           <NovaLista filtros={FILTROS} />
         </div>

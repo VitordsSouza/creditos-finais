@@ -104,6 +104,7 @@ test("o vínculo sobrevive a uma correção do título, mas não a outro título
   await expect(janela(page)).toBeHidden();
   expect(noBanco("select codigo from vinculos")).toEqual([{ codigo: "movie/1" }]);
 
+  await capas(page).click();
   await page.getByRole("button", { name: "Editar" }).click();
   await titulo(page).press("ControlOrMeta+a");
   await page.keyboard.type("Duelo");

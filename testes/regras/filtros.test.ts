@@ -26,7 +26,7 @@ test("as décadas saem da coleção, e quem não tem ano fica fora de todas", ()
   expect(decadas.some((d) => d.passa({ ano: null }))).toBe(false);
 });
 
-test("em jogos, todo item está em 100% ou em Outros, nunca nos dois", () => {
+test("em jogos, todo item está em Platinados ou em Sem platina, nunca nos dois", () => {
   for (const completou100 of [true, false]) {
     expect(GRUPOS.jogos.filter((g) => g.passa({ tipo: "jogo", completou100 }))).toHaveLength(1);
   }

@@ -16,13 +16,22 @@ export function pastaDeCapas() {
   return path.join(path.dirname(arquivoDoBanco()), "capas");
 }
 
+/**
+ * Detalhes das obras guardados ao adicionar. Fora das cópias, como as capas. Nulo com o banco só na memória,
+ * nos testes, para não escrever na pasta do projeto.
+ */
+export function pastaDeDetalhes() {
+  const banco = arquivoDoBanco();
+  return banco === ":memory:" ? null : path.join(path.dirname(banco), "detalhes");
+}
+
 /** Filmes e séries do IMDb. Fora das cópias de segurança, porque pode ser baixado de novo. */
 export function arquivoDoCatalogo() {
   return path.join(path.dirname(arquivoDoBanco()), "catalogo.db");
 }
 
 /** Aumente quando a estrutura do catálogo mudar: o app passa a pedir um novo. */
-export const FORMATO_DO_CATALOGO = 1;
+export const FORMATO_DO_CATALOGO = 2;
 
 /** Ex.: colecao-2026-12-16-153045-123.db. Ordena sozinho e não tem caractere proibido no Windows. */
 export function nomeDeCopia(motivo: string, d = new Date()) {

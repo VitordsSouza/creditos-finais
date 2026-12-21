@@ -1,45 +1,60 @@
 import type { ComponentProps } from "react";
-import { COR_TIER, formatarNota, type Tier } from "@/lib/dominio";
+import { formatarNota, nomeCurto } from "@/lib/dominio";
 
 const LETRA = "titulo grid place-items-center rounded-canto text-escura";
 
-/** A letra do tier. "faixa" preenche a altura do quadro; "pequeno" cabe em uma linha de texto. */
-export function SeloTier({ tier, tamanho }: { tier: Tier; tamanho: "faixa" | "pequeno" }) {
+/** O nome da categoria. "faixa" preenche a altura do quadro; "pequeno" cabe em uma linha de texto. */
+export function SeloTier({
+  nome,
+  cor,
+  tamanho,
+}: {
+  nome: string;
+  cor: string;
+  tamanho: "faixa" | "pequeno";
+}) {
+  const faixa = nomeCurto(nome)
+    ? "size-full text-subtitulo"
+    : "size-full px-1 py-2 text-center text-detalhe hyphens-auto sm:text-corpo";
   return (
     <span
-      className={`${LETRA} ${tamanho === "faixa" ? "size-full text-subtitulo" : "size-7 shrink-0 text-corpo"}`}
-      style={{ background: COR_TIER[tier] }}
+      className={`${LETRA} ${tamanho === "faixa" ? faixa : "min-h-7 min-w-7 px-1 text-corpo"}`}
+      style={{ background: cor }}
     >
-      {tier}
+      <span className="max-w-full min-w-0 break-words">{nome}</span>
     </span>
   );
 }
 
-/** Botão que manda um item para o tier. A cor não muda: quem responde é a moldura. */
+/** Botão que manda um item para a categoria. A cor não muda: quem responde é a moldura. */
 export function BotaoTier({
-  tier,
+  nome,
+  cor,
   ligado,
   ...resto
-}: { tier: Tier; ligado: boolean } & Omit<ComponentProps<"button">, "className" | "children">) {
+}: { nome: string; cor: string; ligado: boolean } & Omit<
+  ComponentProps<"button">,
+  "className" | "children"
+>) {
   return (
     <button
       type="button"
-      aria-label={`Tier ${tier}`}
+      aria-label={`Categoria ${nome}`}
       aria-pressed={ligado}
-      className={`${LETRA} h-11 w-full text-corpo ring-texto transition-shadow ring-inset sobre:ring-1 apertado:ring-2 aria-pressed:ring-2`}
-      style={{ background: COR_TIER[tier] }}
+      className={`${LETRA} h-11 w-full px-1 text-center ${nomeCurto(nome) ? "text-corpo" : "text-detalhe"} ring-texto transition-shadow ring-inset sobre:ring-1 apertado:ring-2 aria-pressed:ring-2`}
+      style={{ background: cor }}
       {...resto}
     >
-      {tier}
+      <span className="line-clamp-2 max-w-full min-w-0 break-words">{nome}</span>
     </button>
   );
 }
 
-/** Selo de jogo completado. A Capa o põe no canto de baixo, longe do título. */
+/** Selo de jogo platinado. A Capa o põe no canto de baixo, longe do título. */
 export function Selo100() {
   return (
     <span className="titulo rounded-canto bg-destaque px-2 py-1 text-detalhe text-sobre-destaque">
-      <span className="sr-only">Completado </span>100%
+      Platina
     </span>
   );
 }

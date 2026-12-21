@@ -11,8 +11,8 @@ export const GRUPOS: Record<Secao, readonly Opcao<Pick<Item, "tipo" | "completou
     passa: (i) => i.tipo === tipo,
   })),
   jogos: [
-    { valor: "cem", nome: "100%", passa: (i) => i.completou100 },
-    { valor: "outros", nome: "Outros", passa: (i) => !i.completou100 },
+    { valor: "cem", nome: "Platinados", passa: (i) => i.completou100 },
+    { valor: "outros", nome: "Sem platina", passa: (i) => !i.completou100 },
   ],
 };
 

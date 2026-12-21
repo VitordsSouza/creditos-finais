@@ -15,6 +15,13 @@
       "when": 1797452009446,
       "tag": "0001_vinculos_e_datas",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797694118280,
+      "tag": "0002_categorias_da_lista",
+      "breakpoints": true
     }
   ]
 }

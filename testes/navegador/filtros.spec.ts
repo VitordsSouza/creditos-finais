@@ -89,24 +89,31 @@ test("a ordem fica guardada em cada página", async ({ page }) => {
   await expect.poll(() => nomes(page)).toEqual(esperada);
 });
 
-test("em Jogos, 100% e Outros são filtros, e Tudo mantém os dois grupos", async ({ page }) => {
+test("em Jogos, dá para ver só os platinados, e a fileira some com filtro ligado", async ({
+  page,
+}) => {
   guardar({ titulo: "Hades", nota: 9, cem: true });
   guardar({ titulo: "Elden Ring", nota: 10 });
   guardar({ titulo: "Celeste", nota: 6, cem: true });
   await page.goto("/jogos");
-  const grupos = main(page).getByRole("heading", { level: 2, name: /jogos|Completados/ });
-  await expect(grupos).toHaveText(["Completados 100%", "Outros jogos"]);
+  const grupos = main(page).getByRole("heading", { level: 2, name: /Todos os jogos|Platinados/ });
+  await expect(grupos).toHaveText(["Platinados · 2", "Todos os jogos"]);
 
-  await page.getByRole("button", { name: "Outros 1" }).click();
+  await page.getByRole("button", { name: "Sem platina 1" }).click();
   await expect(capas(page)).toHaveCount(1);
   expect(await nomes(page)).toEqual(["Elden Ring"]);
+  await expect(grupos).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Platinados 2" }).click();
+  await expect(capas(page)).toHaveCount(2);
+  expect(await nomes(page)).toEqual(["Celeste", "Hades"]);
   await expect(grupos).toHaveCount(0);
 
   await page.getByRole("button", { name: "Tudo 3" }).click();
   await nota(page).selectOption("Nota abaixo de 7");
   await expect(capas(page)).toHaveCount(1);
   expect(await nomes(page)).toEqual(["Celeste"]);
-  await expect(grupos).toHaveText(["Completados 100%"]);
+  await expect(grupos).toHaveCount(0);
 });
 
 test("um item novo aparece mesmo com filtros ligados", async ({ page }) => {
@@ -118,7 +125,7 @@ test("um item novo aparece mesmo com filtros ligados", async ({ page }) => {
   await page.getByRole("dialog").getByRole("button", { name: "Adicionar", exact: true }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(page).toHaveURL("/filmes-e-series?tipo=filme&item=6");
-  await expect(page.getByRole("region", { name: "Ficha de Oldboy" })).toBeVisible();
+  await expect(capas(page).filter({ hasText: "Oldboy" })).toBeFocused();
 });
 
 test("com 500 itens, a barra fica à vista e não cobre o item escolhido", async ({ page }) => {
@@ -137,9 +144,13 @@ test("com 500 itens, a barra fica à vista e não cobre o item escolhido", async
     await page.goto("/filmes-e-series?decada=2000&item=250");
     const escolhido = page.locator('[data-item="250"]');
     await expect(escolhido).toBeInViewport();
+    await expect(escolhido).toBeFocused();
     // Voltar a ele pelo teclado rola de baixo para cima, o caso em que a barra poderia cobrir.
     await page.waitForTimeout(800);
-    await page.evaluate(() => window.scrollBy(0, 900));
+    await page.evaluate(() => {
+      (document.activeElement as HTMLElement).blur();
+      window.scrollBy(0, 900);
+    });
     await escolhido.focus();
     const fimDaBarra = (await page.getByRole("button", { name: "Limpar filtros" }).boundingBox())!;
     const item = (await escolhido.boundingBox())!;

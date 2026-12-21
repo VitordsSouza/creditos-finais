@@ -112,7 +112,7 @@ test("adiciona vários sem fechar a janela, e o último fica escolhido", async (
   await page.keyboard.press("Escape");
   await expect(janela(page)).toBeHidden();
   await expect(page).toHaveURL("/filmes-e-series?item=2");
-  await expect(page.getByRole("region", { name: "Ficha de Ruptura" })).toBeVisible();
+  await expect(capas(page).filter({ hasText: "Ruptura" })).toBeFocused();
   await expect(capas(page)).toHaveCount(2);
 });
 
@@ -128,7 +128,7 @@ test("adicionar mesmo assim não esquece o pedido de continuar", async ({ page }
 
 test("fechar pergunta só quando algo mudou", async ({ page }) => {
   guardar({ titulo: "Celeste", nota: 8 });
-  await page.goto("/jogos");
+  await page.goto("/item/1");
   const fechar = janela(page).getByRole("button", { name: "Fechar", exact: true });
   await page.getByRole("button", { name: "Editar" }).click();
   await fechar.click();
@@ -150,14 +150,14 @@ test("Hoje preenche a data deste computador, e o link da capa só aparece quando
 }) => {
   await abrir(page);
   await titulo(page).fill("Celeste");
-  await expect(page.getByLabel("Terminei em")).toHaveValue("");
+  await expect(page.getByLabel("Terminei em, se terminou")).toHaveValue("");
   await page.getByRole("button", { name: "Hoje" }).click();
   const hoje = await page.evaluate(() => {
     const d = new Date();
     const dois = (n: number) => String(n).padStart(2, "0");
     return `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}`;
   });
-  await expect(page.getByLabel("Terminei em")).toHaveValue(hoje);
+  await expect(page.getByLabel("Terminei em, se terminou")).toHaveValue(hoje);
 
   await expect(page.getByLabel("Link da capa")).toHaveCount(0);
   await page.getByRole("button", { name: "Trocar capa" }).click();
@@ -173,14 +173,36 @@ test("Hoje preenche a data deste computador, e o link da capa só aparece quando
   ]);
 });
 
+test("avisa quando o link da capa não abre uma imagem", async ({ page }) => {
+  await page.route("https://exemplo.test/**", (rota) =>
+    rota.request().url().endsWith(".svg")
+      ? rota.fulfill({
+          contentType: "image/svg+xml",
+          body: '<svg xmlns="http://www.w3.org/2000/svg" width="2" height="3"/>',
+        })
+      : rota.fulfill({ contentType: "text/html", body: "<p>Uma galeria</p>" }),
+  );
+  const aviso = janela(page).getByText("Este link não abre uma imagem.");
+  await abrir(page);
+  await titulo(page).fill("Celeste");
+  await page.getByRole("button", { name: "Trocar capa" }).click();
+  await page.getByLabel("Link da capa").fill("https://exemplo.test/galeria?p=1");
+  await expect(aviso).toBeVisible();
+
+  await page.getByLabel("Link da capa").fill("https://exemplo.test/capa.svg");
+  await expect(aviso).toBeHidden();
+  await expect(janela(page).locator("img")).toHaveJSProperty("naturalWidth", 2);
+});
+
 test.describe("com o servidor fora do ar", () => {
   test.use({ erroEsperado: /ERR_FAILED|Failed to fetch/ });
 
   test("desfazer que falha avisa, e dá para tentar de novo", async ({ page }) => {
     guardar({ titulo: "Celeste" });
-    await page.goto("/jogos");
+    await page.goto("/item/1");
     await page.getByRole("button", { name: "Editar" }).click();
     await page.getByRole("button", { name: "Excluir" }).click();
+    await expect(page).toHaveURL("/jogos");
     await page.route("**/*", (rota) =>
       rota.request().method() === "POST" ? rota.abort() : rota.fallback(),
     );

@@ -8,10 +8,10 @@ import { readMigrationFiles } from "drizzle-orm/migrator";
 import { arquivoDoBanco, nomeDeCopia, pastaDeCopias } from "./arquivo";
 import * as schema from "./schema";
 
-type Banco = BetterSQLite3Database<typeof schema>;
+type Banco = BetterSQLite3Database<typeof schema> & { $client: Database.Database };
 
 // Guardado no globalThis para o hot reload não abrir uma conexão nova a cada mudança.
-const global = globalThis as unknown as { __banco?: Banco };
+const global = globalThis as unknown as { __banco?: Banco; __versao?: number };
 
 const MIGRACOES = { migrationsFolder: path.join(process.cwd(), "drizzle") };
 
@@ -47,6 +47,17 @@ export function abrirBanco(arquivo: string, copias: string): Banco {
   }
 }
 
+let versao: number | undefined;
+
 export function getDb() {
-  return (global.__banco ??= abrirBanco(arquivoDoBanco(), pastaDeCopias()));
+  // Se o app for atualizado enquanto está aberto, o banco também precisa ser: sem isto, as páginas
+  // falhavam até alguém reiniciar.
+  versao ??= readMigrationFiles(MIGRACOES).at(-1)!.folderMillis;
+  if (!global.__banco || global.__versao !== versao) {
+    const anterior = global.__banco;
+    global.__banco = abrirBanco(arquivoDoBanco(), pastaDeCopias());
+    global.__versao = versao;
+    anterior?.$client.close();
+  }
+  return global.__banco;
 }

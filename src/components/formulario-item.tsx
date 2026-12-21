@@ -79,12 +79,18 @@ type Props = {
 /** A janela de adicionar e editar. Cada "Adicionar e continuar" troca o formulário por um em branco. */
 export function FormularioItem({
   tipoInicial,
+  tituloInicial = "",
   aoFechar,
+  aoExcluir,
   ...resto
 }: Props & {
   tipoInicial: Tipo;
+  /** Ao adicionar: já chega escrito e procurado. */
+  tituloInicial?: string;
   /** Recebe o último item salvo, se houve algum. */
   aoFechar: (guardado?: Guardado) => void;
+  /** Depois de fechar, quando o item foi excluído. */
+  aoExcluir?: () => void;
 }) {
   const { secao, item } = resto;
   const [tipo, setTipo] = useState<Tipo>(item?.tipo ?? tipoInicial);
@@ -141,6 +147,7 @@ export function FormularioItem({
       <Campos
         key={vez}
         {...resto}
+        tituloInicial={vez === 0 ? tituloInicial : ""}
         formulario={formulario}
         tipo={tipo}
         aoMudarTipo={setTipo}
@@ -150,7 +157,10 @@ export function FormularioItem({
           setPerguntando(false);
           setVez((v) => v + 1);
         }}
-        aoExcluir={() => aoFechar()}
+        aoExcluir={() => {
+          aoFechar();
+          aoExcluir?.();
+        }}
       />
     </Janela>
   );
@@ -161,12 +171,14 @@ function Campos({
   item,
   colecao,
   aoAbrir,
+  tituloInicial,
   formulario,
   tipo,
   aoMudarTipo,
   aoSalvar,
   aoExcluir,
 }: Props & {
+  tituloInicial: string;
   formulario: React.RefObject<HTMLFormElement | null>;
   tipo: Tipo;
   aoMudarTipo: (tipo: Tipo) => void;
@@ -174,10 +186,11 @@ function Campos({
   aoExcluir: () => void;
 }) {
   const tipos = secao ? TIPOS_DA_SECAO[secao] : TIPOS;
-  const [titulo, setTitulo] = useState(item?.titulo ?? "");
+  const [titulo, setTitulo] = useState(item?.titulo ?? tituloInicial);
   const [ano, setAno] = useState(item?.ano?.toString() ?? "");
   const [capaUrl, setCapaUrl] = useState(item?.capaUrl ?? "");
   const [trocandoCapa, setTrocandoCapa] = useState(false);
+  const [semImagem, setSemImagem] = useState<string[]>([]);
   const [nota, setNota] = useState(item?.nota == null ? "" : escreverNota(item.nota));
   const [concluidoEm, setConcluidoEm] = useState(item?.concluidoEm ?? "");
   const [ligado, setLigado] = useState<Vinculo | null>(
@@ -314,7 +327,16 @@ function Campos({
 
       <div className="flex items-start gap-4">
         {/* Confirma que a obra é a certa. Sem imagem, mostra a capa que o app desenha. */}
-        <div aria-hidden className="w-20 shrink-0 sm:w-24">
+        <div
+          aria-hidden
+          className="w-20 shrink-0 sm:w-24"
+          onErrorCapture={(e) => {
+            // A cópia guardada também pode falhar; o aviso é só sobre o link.
+            const link = URL.canParse(capaUrl) ? new URL(capaUrl).href : capaUrl;
+            if ((e.target as HTMLImageElement).src === link)
+              setSemImagem((antes) => [...antes, capaUrl]);
+          }}
+        >
           <Capa
             item={{
               // A cópia guardada é da capa salva; depois de trocar o link, vale o link.
@@ -333,6 +355,7 @@ function Campos({
             <CampoTitulo
               tipo={tipo}
               valor={titulo}
+              procurarAoAbrir={!item && tituloInicial !== ""}
               erro={erroEm("titulo")}
               aoMudar={(novo) => {
                 if (trocouDeTitulo(titulo, novo)) setLigado(null);
@@ -366,17 +389,23 @@ function Campos({
             />
           </div>
           {trocandoCapa ? (
-            <Entrada
-              autoFocus
-              rotulo="Link da capa"
-              erro={erroEm("capaUrl")}
-              name="capaUrl"
-              type="url"
-              data-erro="O link da capa precisa começar com http:// ou https://."
-              value={capaUrl}
-              onChange={(e) => setCapaUrl(e.target.value)}
-              placeholder="https://"
-            />
+            <div>
+              <Entrada
+                autoFocus
+                rotulo="Link da capa"
+                erro={erroEm("capaUrl")}
+                name="capaUrl"
+                type="url"
+                data-erro="O link da capa precisa começar com http:// ou https://."
+                value={capaUrl}
+                onChange={(e) => setCapaUrl(e.target.value)}
+                placeholder="https://"
+              />
+              <p role="status" className="mt-1 text-detalhe text-suave empty:hidden">
+                {semImagem.includes(capaUrl) &&
+                  "Este link não abre uma imagem. Copie o endereço da imagem, não o da página."}
+              </p>
+            </div>
           ) : (
             <div>
               <input type="hidden" name="capaUrl" value={capaUrl} />
@@ -439,7 +468,7 @@ function Campos({
 
       {tipo === "jogo" && (
         <Marcacao
-          rotulo="Completei 100% deste jogo"
+          rotulo="Platinei este jogo"
           name="completou100"
           defaultChecked={item?.completou100}
         />
@@ -448,7 +477,7 @@ function Campos({
       <div className="grid grid-cols-[1fr_auto] gap-x-2">
         <Entrada
           emGrade
-          rotulo="Terminei em"
+          rotulo={tipo === "jogo" ? "Terminei em, se terminou" : "Terminei em"}
           erro={erroEm("concluidoEm")}
           type="date"
           name="concluidoEm"

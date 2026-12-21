@@ -10,7 +10,7 @@ test.describe("sem chave de busca", () => {
   test("adiciona à mão e continua lá depois de recarregar", async ({ page }) => {
     await page.goto("/jogos");
     await expect(
-      page.getByRole("heading", { name: "Guarde o primeiro jogo que você terminou" }),
+      page.getByRole("heading", { name: "Dê nota ao primeiro jogo que você jogou" }),
     ).toBeVisible();
 
     await page.getByRole("button", { name: "Adicionar", exact: true }).click();
@@ -20,13 +20,13 @@ test.describe("sem chave de busca", () => {
     await expect(janela.getByRole("status")).toContainText("falta a credencial do IGDB");
     await janela.getByLabel("Ano").fill("2018");
     await janela.getByRole("textbox", { name: "Nota" }).fill("9.5");
-    await janela.getByLabel("Completei 100% deste jogo").check();
+    await janela.getByLabel("Platinei este jogo").check();
     await janela.getByRole("button", { name: "Adicionar", exact: true }).click();
 
     await expect(janela).toBeHidden();
-    await expect(page.getByText("1 jogo, 1 completado 100%")).toBeVisible();
+    await expect(page.getByText("1 jogo, 1 platinado")).toBeVisible();
     await page.reload();
-    await expect(capas(page)).toHaveAccessibleName("Celeste, nota 9,5, completado 100%");
+    await expect(capas(page)).toHaveAccessibleName("Celeste, nota 9,5, platinado");
   });
 });
 
@@ -50,7 +50,8 @@ test("a busca sugere, e escolher pelo teclado preenche ano e capa", async ({ pag
       },
     });
   });
-  await page.route("https://capa.test/**", (rota) =>
+  // O site é inventado: sem isto, o servidor tentaria baixar a capa dele e responderia 404.
+  await page.route(/capa\.test|\/api\/capas\//, (rota) =>
     rota.fulfill({
       contentType: "image/svg+xml",
       body: '<svg xmlns="http://www.w3.org/2000/svg"/>',
@@ -129,21 +130,27 @@ test("edita a nota, exclui com um clique e desfaz", async ({ page }) => {
   noBanco("insert into listas (nome, filtro) values ('Jogos', 'jogo')");
   noBanco("insert into posicoes (lista_id, item_id, tier, ordem) values (1, 1, 'S', 0)");
   await page.goto("/jogos");
+  await capas(page).click();
+  await expect(page).toHaveURL("/item/1");
 
   await page.getByRole("button", { name: "Editar" }).click();
   await page.getByRole("textbox", { name: "Nota" }).fill("10");
   await page.getByRole("button", { name: "Salvar" }).click();
-  await expect(capas(page)).toHaveAccessibleName("Celeste, nota 10,0");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(page.getByRole("region", { name: "Celeste" })).toContainText("Nota 10,0");
 
+  // Excluir na ficha leva para a coleção, e o aviso vem junto.
   await page.getByRole("button", { name: "Editar" }).click();
   await page.getByRole("button", { name: "Excluir" }).click();
+  await expect(page).toHaveURL("/jogos");
   await expect(
-    page.getByRole("heading", { name: "Guarde o primeiro jogo que você terminou" }),
+    page.getByRole("heading", { name: "Dê nota ao primeiro jogo que você jogou" }),
   ).toBeVisible();
   await expect(page.getByText("Você excluiu Celeste.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Desfazer" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(capas(page)).toHaveAccessibleName("Celeste, nota 10,0");
+  await expect(capas(page)).toBeFocused();
   await expect(page.getByText("Você excluiu")).toHaveCount(0);
   expect(noBanco("select * from posicoes")).toEqual([
     { lista_id: 1, item_id: 1, tier: "S", ordem: 0 },
@@ -155,6 +162,7 @@ test("o aviso de exclusão mostra só a última, e sai ao mudar de página", asy
   await page.goto("/jogos");
   const aviso = page.getByRole("status").filter({ hasText: "Você excluiu" });
   for (const titulo of ["Celeste", "Hades"]) {
+    await capas(page).filter({ hasText: titulo }).click();
     await page.getByRole("button", { name: "Editar" }).click();
     await page.getByRole("button", { name: "Excluir" }).click();
     await expect(aviso).toHaveCount(1);
@@ -165,7 +173,7 @@ test("o aviso de exclusão mostra só a última, e sai ao mudar de página", asy
   await expect(aviso).toHaveCount(0);
   await page.getByRole("link", { name: "Jogos" }).click();
   await expect(
-    page.getByRole("heading", { name: "Guarde o primeiro jogo que você terminou" }),
+    page.getByRole("heading", { name: "Dê nota ao primeiro jogo que você jogou" }),
   ).toBeVisible();
   await expect(aviso).toHaveCount(0);
 });
@@ -205,12 +213,15 @@ test("filtra por tipo e ordena, com os sem nota no fim", async ({ page }) => {
   await expect(capas(page)).toHaveCount(3);
   expect(await titulos()).toEqual(["Ágora", "Duna", "Zodíaco"]);
 
-  // O filtro e a ficha aberta ficam no endereço.
+  // Da ficha, voltar mantém o filtro e devolve o foco à capa de onde se saiu.
   await capas(page).filter({ hasText: "Duna" }).click();
+  await expect(page).toHaveURL("/item/2");
+  await page.getByRole("link", { name: "Voltar para Filmes e séries" }).click();
   await expect(page).toHaveURL("/filmes-e-series?tipo=filme&item=2");
-  await page.reload();
   await expect(capas(page)).toHaveCount(3);
-  await expect(page.getByRole("region", { name: "Ficha de Duna" })).toBeVisible();
+  await expect(capas(page).filter({ hasText: "Duna" })).toBeFocused();
+  await page.reload();
+  await expect(capas(page).filter({ hasText: "Duna" })).toBeFocused();
 });
 
 test("começa no escuro, e o modo claro continua depois de recarregar", async ({ page }) => {

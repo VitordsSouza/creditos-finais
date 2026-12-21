@@ -69,6 +69,17 @@ test("TMDB: traduz filme e série para o mesmo formato", async () => {
   ]);
 });
 
+test("TMDB: um ano no fim do texto vira filtro de ano", async () => {
+  rede.mockImplementation(async () => Response.json({ results: [] }));
+  await tmdb("filme", "duna 1984");
+  await tmdb("serie", "dark 2017");
+  await tmdb("filme", "1917");
+  const [filme, serie, soAno] = rede.mock.calls.map(([url]) => new URL(String(url)).searchParams);
+  expect([filme.get("query"), filme.get("primary_release_year")]).toEqual(["duna", "1984"]);
+  expect([serie.get("query"), serie.get("first_air_date_year")]).toEqual(["dark", "2017"]);
+  expect([soAno.get("query"), soAno.get("primary_release_year")]).toEqual(["1917", null]);
+});
+
 test("TMDB: o token longo vai no cabeçalho e a chave curta no endereço", async () => {
   rede.mockImplementation(async () => responder({ results: [] }));
   await tmdb("filme", "x");

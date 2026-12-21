@@ -31,6 +31,13 @@ const OBRAS = [
   ["tt9000004", "movie", "Dune Yearless", "Dune Yearless", "0", "\\N", "25"],
 ];
 
+// fim, duração, gêneros
+const DETALHES: Record<string, string[]> = {
+  tt0068646: ["\\N", "175", "Crime,Drama"],
+  tt10919420: ["2025", "55", "Action,Drama,Thriller"],
+  tt0317248: ["\\N", "130", "Crime,Drama,Unknown-Genre"],
+};
+
 const NOMES = [
   ["tt0068646", "O Padrinho", "PT", "imdbDisplay"],
   ["tt0068646", "Chefão", "BR", "alternative"],
@@ -51,8 +58,18 @@ export const ARQUIVOS: Record<string, string> = {
     ...OBRAS.map((o) => [o[0], "8.0", o[6]]),
   ]),
   "title.basics": tabela([
-    ["tconst", "titleType", "primaryTitle", "originalTitle", "isAdult", "startYear", "endYear"],
-    ...OBRAS.map((o) => [...o.slice(0, 6), "\\N"]),
+    [
+      "tconst",
+      "titleType",
+      "primaryTitle",
+      "originalTitle",
+      "isAdult",
+      "startYear",
+      "endYear",
+      "runtimeMinutes",
+      "genres",
+    ],
+    ...OBRAS.map((o) => [...o.slice(0, 6), ...(DETALHES[o[0]] ?? ["\\N", "\\N", "\\N"])]),
   ]),
   "title.akas": tabela([
     ["titleId", "ordering", "title", "region", "language", "types"],
